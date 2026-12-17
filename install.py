@@ -34,10 +34,14 @@ def tracked(root):
 
 
 def verify_release():
-    """When installing an extracted distribution, reject accidental drift."""
+    """Check the release and return the exact license bytes for both clients."""
+    license_path = ROOT / "LICENSE"
+    if license_path.is_symlink() or not license_path.is_file():
+        raise ValueError("Expected a regular LICENSE file. Re-extract a trusted copy")
+    license_text = license_path.read_bytes()
     manifest = ROOT / "MANIFEST.sha256"
     if not manifest.exists():
-        return  # Also support the original source checkout.
+        return license_text  # Also support the original source checkout.
     expected = {}
     for line in manifest.read_text(encoding="utf-8").splitlines():
         sha, rel = line.split("  ", 1)
@@ -46,14 +50,16 @@ def verify_release():
         expected[rel] = sha
     actual = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
               for name in ("VERSION", "install.py")}
+    actual["LICENSE"] = hashlib.sha256(license_text).hexdigest()
     for name in ("platforms", "shared"):
         directory = ROOT / name
         if directory.is_symlink():
             raise ValueError("Invalid package directory")
         actual.update({f"{name}/{rel}": sha for rel, sha in tracked(directory).items()})
     if actual != {name: sha for name, sha in expected.items()
-                  if name in ("VERSION", "install.py") or name.startswith(("platforms/", "shared/"))}:
+                  if name in ("VERSION", "install.py", "LICENSE") or name.startswith(("platforms/", "shared/"))}:
         raise ValueError("Release payload differs from the manifest. Re-extract a trusted copy")
+    return license_text
 
 
 def supported_version(name, installed):
@@ -100,7 +106,7 @@ def preflight(platform, home, update, keep_legacy=False):
 
 
 @contextmanager
-def swap(platform, home, update, current, keep_legacy):
+def swap(platform, home, update, current, keep_legacy, license_text):
     """Keep the old tree until all selected clients have installed successfully."""
     parent = home / PLATFORMS[platform] / "skills"
     dest = parent / NAME
@@ -118,6 +124,7 @@ def swap(platform, home, update, current, keep_legacy):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source / rel, target)
         shutil.copyfile(ROOT / "VERSION", staged / "VERSION")
+        (staged / "LICENSE").write_bytes(license_text)
         if not (staged / "SKILL.md").is_file():
             raise ValueError("Missing entry point")
         files = tracked(staged)
@@ -151,11 +158,12 @@ def swap(platform, home, update, current, keep_legacy):
 
 
 def install(target, home, update=False, keep_legacy=False):
+    license_text = verify_release()
     targets = list(PLATFORMS) if target == "both" else [target]
     prior = {p: preflight(p, home, update, keep_legacy) for p in targets}
     with ExitStack() as transaction:
         for platform in targets:
-            transaction.enter_context(swap(platform, home, update, prior[platform], keep_legacy))
+            transaction.enter_context(swap(platform, home, update, prior[platform], keep_legacy, license_text))
     version = (ROOT / "VERSION").read_text().strip()
     for platform in targets:
         dest = home / PLATFORMS[platform] / "skills" / NAME
@@ -174,7 +182,6 @@ if __name__ == "__main__":
     if os.name != "posix" or sys.version_info < (3, 10):
         parser.error("Requires macOS or Linux and Python 3.10+")
     try:
-        verify_release()
         home = args.home.expanduser().resolve()
         install(args.target, home, args.update, args.keep_legacy)
     except (ValueError, OSError) as exc:

@@ -1,4 +1,4 @@
-# Git Gauntlet 2.5.1 validation
+# Git Gauntlet 2.5.2 validation
 
 December 17, 2026. The checks used isolated macOS homes, synthetic Git histories and a disconnected GitHub transport. The test suite exercises the installed helpers. It never launches model sessions or writes to GitHub.
 
@@ -17,16 +17,21 @@ For a fresh installation check use a disposable home. This does not register the
 trial="$(mktemp -d)"
 python3 -B install.py both --home "$trial"
 python3 -B install.py both --home "$trial" --update
+cmp LICENSE "$trial/.agents/skills/git-gauntlet/LICENSE"
+cmp LICENSE "$trial/.claude/skills/git-gauntlet/LICENSE"
+python3 -B "$trial/.agents/skills/git-gauntlet/scripts/help.py" codex version
+python3 -B "$trial/.claude/skills/git-gauntlet/scripts/help.py" claude version
 python3 -B "$trial/.agents/skills/git-gauntlet/scripts/review.py" --help
 python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 ```
 
 ## Observed behavior
 
-**179 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
+**185 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
 
 | Suite | Tests | Examples |
 |---|---:|---|
+| [License distribution](../tests/test_license.py) | 6 | Check exact copies and managed digests, upgrade an older installation, preserve local changes and reject a missing, altered or symlinked source license before replacing either client. |
 | [Help](../tests/test_help.py) | 8 | Exercise the installed menu, aliases, topics, client prefixes, approval notes, local version, missing or linked files, unknown input and command coverage. |
 | [Snapshots](../tests/test_snapshot.py), [replays](../tests/test_replay.py), [scoring](../tests/test_effectiveness.py) and [audits](../tests/test_audit.py) | 21 | Exercise private export, historical isolation, anonymous grading, unknown measurements, stale knowledge and selected run accounting. |
 | [Sources](../tests/test_knowledge_source.py), [connections](../tests/test_knowledge_cli.py) and [proposals](../tests/test_proposal.py) | 14 | Enforce trusted commit selection, reject invalid blobs and linked self-review, bind approvals, isolate workspaces and preview scoped proposals. |
@@ -43,7 +48,7 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 | [Revision scope](../tests/test_scope.py) | 8 | Check merge bases, renamed files, authorship, linked metadata and safe exports. |
 | [Scenarios](../tests/test_cases.py) and [comparison](../tests/test_compare.py) | 12 | Exercise the fixture key, mixed deployments, grading, blind labels, frozen inputs and missing measurements. |
 
-The skill passed the Codex skill validator. The local Codex CLI 0.177.4 app server listed the staged user skill as enabled. Claude Code 2.1.346 recognized the staged skill through strict validation with a temporary plugin manifest. The release does not install that wrapper. Both platforms passed offline installation, update, reinstall and rollback checks with archived 1.0.0, 1.1.0, 2.0.0, 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.4.0 and 2.5.0 packages. The test compared private profiles and action reservations byte for byte.
+The skill passed the Codex skill validator. The local Codex CLI 0.177.4 app server listed the staged user skill as enabled. Claude Code 2.1.346 recognized the staged skill through strict validation with a temporary plugin manifest. The release does not install that wrapper. Both platforms passed offline installation, update, reinstall and rollback checks with archived 1.0.0, 1.1.0, 2.0.0, 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.4.0, 2.5.0 and 2.5.1 packages. The test compared private profiles and action reservations byte for byte.
 
 ### Help before setup
 

@@ -1,10 +1,14 @@
-# Git Gauntlet 2.5.1
+# Git Gauntlet 2.5.2
 
 *Independent reviews. Verified findings. Human decisions.*
 
 Git Gauntlet reviews GitHub pull requests privately in Codex or Claude Code. The Chief Reviewer assigns each specialist a fresh investigation, verifies the evidence and recommends whether to merge. Corrections, posting and pushing each have a separate human decision.
 
-## What changed in 2.5.1
+## What changed in 2.5.2
+
+The release ZIP includes the [MIT License](LICENSE). Fresh installs and upgrades put the same `LICENSE` beside `SKILL.md` in Codex and Claude Code. The installer checks the license against the release manifest and protects local edits during updates. Your review settings, profiles and existing reviews stay in place.
+
+### Also included from 2.5.1
 
 Start with `$git-gauntlet help` in Codex or `/git-gauntlet help` in Claude Code. The [command guide](#command-guide) works before setup and explains which tasks save data or require approval. Ask for `version` to check the installation in the current client.
 
@@ -39,9 +43,18 @@ Both platforms now schedule reviewers automatically. The Chief fills available s
 
 **Upgrading from an earlier Git Gauntlet 2.x release, Code Council 1.1.0 or independent-review 1.0.0?** Use [the upgrade command](#update-or-remove) to replace an existing managed installation. For a fresh install, choose one client or both.
 
-Use a trusted copy of the release ZIP. Check its SHA-256 against the value supplied with the release before unpacking. No Python packages, account linking, network calls or administrator access are needed for installation. Use a local macOS or Linux account with Python 3.10+ (3.11+ recommended for TOML), Git 2.37+ and the GitHub CLI for live reviews. The chosen AI client must support real subagents and local skill/script access. Review requires a signed-in GitHub.com account with read access and trusted local checkouts with complete Git history.
+Download `git-gauntlet-2.5.2.zip` and `git-gauntlet-2.5.2.zip.sha256` from the **v2.5.2** GitHub release into the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
 
-From the extracted `git-gauntlet-2.5.1` directory or this package source folder run **one** command. The installer checks the packaged runtime files against `MANIFEST.sha256` before copying them.
+```sh
+shasum -a 256 -c git-gauntlet-2.5.2.zip.sha256 && unzip git-gauntlet-2.5.2.zip
+cd git-gauntlet-2.5.2
+```
+
+Stop if verification fails. On Linux you can use `sha256sum -c` in place of `shasum -a 256 -c`.
+
+No Python packages, account linking, network calls or administrator access are needed for installation. Use a local macOS or Linux account with Python 3.10+ (3.11+ recommended for TOML), Git 2.37+ and the GitHub CLI for live reviews. The chosen AI client must support real subagents and local skill/script access. Review requires a signed-in GitHub.com account with read access and trusted local checkouts with complete Git history.
+
+From the extracted directory or this package source folder run **one** command. The installer checks the packaged runtime files and `LICENSE` against `MANIFEST.sha256` before copying them.
 
 | Target | Command | Installed skill |
 |---|---|---|
@@ -49,7 +62,7 @@ From the extracted `git-gauntlet-2.5.1` directory or this package source folder 
 | Claude Code | `python3 -B install.py claude` | `~/.claude/skills/git-gauntlet` |
 | Both | `python3 -B install.py both` | Both locations above |
 
-Start a fresh session. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
+Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.5.2. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
 
 ## Command guide
 

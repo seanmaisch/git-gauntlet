@@ -1,10 +1,10 @@
 # Git Gauntlet design and capability boundaries
 
-Version 2.5.1 targets local Codex and Claude Code sessions. Sources were checked on December 15, 2026 and scheduling guidance on December 16. Check actual host features at runtime. CLI flags and limits can differ by release, plan, organization policy and client.
+Version 2.5.2 targets local Codex and Claude Code sessions. Sources were checked on December 15, 2026 and scheduling guidance on December 16. Check actual host features at runtime. CLI flags and limits can differ by release, plan, organization policy and client.
 
 ## What belongs where
 
-Both platforms can run the whole procedure independently. Each install contains its own platform entry and an identical copy of the common standards, role cards and Python helpers. They share a user-owned data root on the same machine. Neither platform needs the other installed. No persistent global custom agents, daemon, webhook, MCP server, online package registry or environment-wide configuration edits are needed.
+Both platforms can run the whole procedure independently. Each install contains its own platform entry and an identical copy of the common standards, role cards, Python helpers and [MIT License](../LICENSE). The installer verifies the license in the release manifest and records its digest with the managed files in each installation. The clients share a user-owned data root on the same machine. Neither platform needs the other installed. No persistent global custom agents, daemon, webhook, MCP server, online package registry or environment-wide configuration edits are needed.
 
 | Responsibility | Codex | Claude Code |
 |---|---|---|
