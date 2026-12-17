@@ -174,3 +174,7 @@ Keep the original release ZIP. Finish or reconcile outstanding actions, close bo
 ## Inspect or evaluate
 
 The [architecture and source notes](docs/architecture.md), [review procedure](shared/references/procedure.md), [role selection guide](shared/references/selection.md), [approval workflow](shared/references/actions.md) and [validation results](docs/validation.md) describe the design and limits. Run `python3 -B -m unittest discover -s tests -v` for the isolated suite. Tests create temporary synthetic repositories and mock GitHub. See [benchmarking](docs/benchmarking.md) for the separate opt-in comparison workflow.
+
+## License
+
+Git Gauntlet is available under the [MIT License](LICENSE). If you distribute copies or substantial portions of Git Gauntlet, include the copyright and permission notices.
