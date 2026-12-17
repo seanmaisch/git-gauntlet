@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Gauntlet"
+  short_description: "Use independent specialists to review pull requests"
+  default_prompt: "Use $git-gauntlet to review the change for this pull request."

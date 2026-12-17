@@ -1,0 +1,56 @@
+# Git Gauntlet commands
+
+Use these commands in chat. Replace angle brackets with your values and omit optional parts in square brackets. Help works before setup. Editing code, publishing or pushing always requires separate approval for each PR.
+
+## Help
+
+- `git-gauntlet help [topic]` — List commands or explain a topic. **Read only.**
+- `git-gauntlet version` — Show this installation's version. **Read only.**
+
+Try `git-gauntlet help review`, `git-gauntlet help profile`, `git-gauntlet help learn`, `git-gauntlet help knowledge` or `git-gauntlet help replay`. Use `-h` or `--help` before or after a command. Use `--version` for the version alone. You can also ask “What commands are available?” or “How do I learn from a fix?”
+
+## Review
+
+- `git-gauntlet <PR URL>` — Review one change with the saved depth. **Saves a private run.**
+- `git-gauntlet full <PR URL>` — Ask every relevant specialist and challenge the result. **Saves a private run.**
+- `git-gauntlet follow-up <PR URL>` — Recheck an updated change against a previous review. **Saves a private run.**
+- `git-gauntlet <URL 1> <URL 2> as one linked change` — Check both sides of a change and rollout order. **Saves a private run.**
+
+Adaptive is the initial default. It checks requirements, correctness and regressions, adding specialists as needed. Full Gauntlet can take longer. For a follow-up supply the same linked URLs. Without a compatible verified run, start fresh.
+
+A review reads approved repositories, can refresh verified facts and saves a private review record. It leaves the PR untouched. Concurrency is automatic unless capped. Try `git-gauntlet full <PR URL> use at most 3 concurrent reviewers` for one review.
+
+## Profile
+
+- `git-gauntlet setup` — Choose identities, history and repositories. **Saves a private profile after confirmation.**
+- `git-gauntlet profile` — Inspect workspace settings. **Read only. Changes require approval.**
+- `git-gauntlet refresh profile <slug>` — Recheck facts in approved repositories. **Updates stored facts.**
+
+Start with `git-gauntlet setup`. You can skip online suggestions. Discovery needs your approval for each new repository. Use `git-gauntlet refresh profile workspace-slug` with the workspace you chose.
+
+To change a saved preference ask “Restore automatic concurrency for this workspace.” Confirm before saving, forgetting information or resetting a profile. Both clients can share the same local profile.
+
+## Learn
+
+- `git-gauntlet learn <fix URL> [--original <URL>]` — Investigate what a fix teaches us. **Saving a lesson requires approval.**
+- `git-gauntlet feedback <run ID>` — Revisit a missed issue or mistaken finding. **Saving a lesson requires approval.**
+
+Try `git-gauntlet learn <fix URL> --original <URL>` when you know where the issue started. A fix alone cannot establish that a reviewer missed it. A verified earlier run is required for attribution. Inspect the proposed question and evidence before saving it. Sharing requires a separate decision.
+
+## Knowledge
+
+- `git-gauntlet knowledge` — List trusted sources for this workspace. **Read only.**
+- `git-gauntlet knowledge connect` — Preview a source at a specific commit. **Saving or updating a connection requires approval.**
+- `git-gauntlet knowledge validate` — Check a proposed rule file without enabling it. **Read only.**
+- `git-gauntlet knowledge propose` — Draft a team rule privately. **Writing or sharing requires approval.**
+- `git-gauntlet knowledge audit` — Find stale or overlapping rules and check selected reviews. **Read only.**
+
+Try `git-gauntlet knowledge audit` to find questions worth revisiting. Choose the target repository and explicitly select any past runs. An audit never retires a rule. Connecting an approved source pins its revision until you approve another.
+
+## Replay
+
+- `git-gauntlet replay` — Test whether a question helps catch mistakes. **Exporting source and running models require approval.**
+
+Try `git-gauntlet replay` with an approved lesson. Prepare the earlier change, a safe example and a different example of the same risk. Compare the earlier version, the current version and the current version with the question. A human grades the answers without seeing the method labels.
+
+The operator runs the clients separately. Approved exports contain plaintext code outside your profile. Agree on access, cost and cleanup first. Results never activate a rule automatically.

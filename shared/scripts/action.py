@@ -1,0 +1,289 @@
+"""Git Gauntlet. Render and bind a one-use action to a verified run. Never posts, edits, or pushes."""
+import argparse
+import json
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+
+import review
+import roster
+from review import check, digest
+import scope
+import profile_store
+
+
+def line(value):
+    return isinstance(value, str) and value.strip() and value.isprintable()
+
+
+def member_name(role):
+    if role == "chief":
+        return "The Chief Reviewer"
+    if role in roster.CORE + roster.OPTIONAL + ("skeptic", "synthesizer", "scout"):
+        return "The " + role.title()
+    return role
+
+
+def disclosure(s, participants, *, legacy=False, council=False):
+    required = {"chief"} | {k for k, job in s["jobs"].items() if job["attempts"] and
+                           any(a["handle"] for a in job["attempts"])}
+    check(isinstance(participants, dict) and required.issubset(participants),
+          "Include the Chief and every participating agent")
+    if legacy:
+        # Reconstruct v1.0 bytes only to check prior reservations and receipts.
+        mode = "adaptive" if s["mode"] == "adaptive" else "comprehensive"
+        lines = [f"AI review with independent-review ({s['platform']}, {mode} mode)."]
+    else:
+        platform = {"codex": "Codex", "claude": "Claude Code"}[s["platform"]]
+        brand = "Code Council (code-council)" if council else "Git Gauntlet (git-gauntlet)"
+        mode = profile_store.mode_name(s["mode"])
+        if council and s["mode"] != "adaptive":
+            mode = "Full Council"
+        lines = [f"AI review with {brand} · {platform} · {mode}"]
+
+    for role, data in sorted(participants.items()):
+        fields = ("tool", "model", "reasoning", "implementation")
+        check(line(role) and set(data) == set(fields) and all(line(data[k]) for k in fields),
+              "Supply tool, model, reasoning and implementation for each role")
+        label = role if legacy else member_name(role)
+        lines.append(f"- {label} — " + ", ".join(f"{k} {data[k]}" for k in fields))
+    if review.status(s)["missing"]:
+        lines.append("Incomplete coverage — " + ", ".join(review.status(s)["missing"]))
+    return "\n".join(lines)
+
+
+def render(s, plan, *, settling=False):
+    check(s["phase"] == "verified", "Complete the review and verification first")
+    if not settling:
+        review.require_instance(s)
+        check(s.get("schema") == 2 and s.get("evidence", {}).get("revision") == s["revision"],
+              "Require a fresh Git Gauntlet review and verified evidence")
+    p = next((x for x in s["pins"] if x["url"] == plan["target"]), None)
+    check(p and plan["head"] == p["head"], "Wrong pull request or head")
+    kind = plan["kind"]
+    common = {"target", "head", "kind"}
+    result = dict(target=p["url"], viewer=p["viewer"], head=p["head"], kind=kind)
+    if kind == "publish":
+        check(set(plan) == common | {"event", "summary", "participants", "comments"},
+              "Unexpected publication fields")
+        check(plan["event"] in {"COMMENT", "REQUEST_CHANGES", "APPROVE"},
+              "Explicit review event required")
+        check(plan["event"] == "COMMENT" or p["relationship"] == "independent",
+              "Only independent reviewers can use a non-neutral event here")
+        check(not review.status(s)["missing"] or plan["event"] != "APPROVE",
+              "Cannot approve with incomplete coverage")
+        if not settling and plan["event"] == "APPROVE":
+            gaps = review.check_gaps(s)
+            check(not gaps or s.get("accepted_checks") == digest(gaps),
+                  "Resolve failed or unverified checks or explicitly accept their impact before approval")
+        check(isinstance(plan["summary"], str) and plan["summary"].strip()
+              and isinstance(plan["comments"], list), "Require a summary and comment list")
+        for comment in plan["comments"]:
+            check(set(comment) == {"path", "line", "side", "body"}
+                  and comment["path"] in p["paths"] and comment["side"] in ("LEFT", "RIGHT")
+                  and type(comment["line"]) is int and comment["line"] > 0
+                  and isinstance(comment["body"], str) and comment["body"].strip(),
+                  "Specify changed path, exact line, diff side and comment text")
+            if not settling:
+                from evidence import permits_inline
+                check(permits_inline(s["evidence"], p, comment),
+                      "Require an exact verified inline anchor or move the concern to the summary")
+        check(len({digest(c) for c in plan["comments"]}) == len(plan["comments"]),
+              "Duplicate inline comment")
+        result["payload"] = dict(commit_id=p["head"], event=plan["event"], comments=plan["comments"],
+                                 body=plan["summary"].rstrip()+"\n\n"+disclosure(s, plan["participants"]))
+    else:
+        check(kind in ("implement", "push") and p["relationship"] in ("author", "contributor"),
+              "Verified contribution required for corrections")
+        check(isinstance(plan["changes"], list) and plan["changes"] and all(map(line, plan["changes"])),
+              "List exact selected corrections")
+        result.update(changes=plan["changes"])
+        if kind == "implement":
+            check(set(plan) == common | {"changes"}, "Unexpected correction fields")
+        else:
+            check(set(plan) == common | {"changes", "commit", "verifier", "validation"},
+                  "Unexpected push fields")
+            check(s.get("implemented", {}).get(p["url"]) == digest(plan["changes"]),
+                  "Require matching completed local corrections")
+            check(p["head_repo"] and re.fullmatch("[0-9a-f]{40}", plan["commit"])
+                  and plan["commit"] != p["head"], "Require a new verified commit and a live branch")
+            verifier = plan["verifier"]
+            if not settling:
+                check(isinstance(verifier, dict) and set(verifier) == {"handle", "commit", "status"}
+                      and verifier["status"] == "verified" and verifier["commit"] == plan["commit"]
+                      and line(verifier["handle"]) and len(verifier["handle"]) <= 160
+                      and all(a["handle"] != verifier["handle"] for job in s["jobs"].values()
+                              for a in job["attempts"]),
+                      "Require a fresh independent verifier of this exact commit")
+            check(line(plan["validation"]), "Correction validation required")
+            result.update(commit=plan["commit"], destination=p["head_repo"], branch=p["head_ref"],
+                          verifier=plan["verifier"], validation=plan["validation"])
+    return result
+
+
+def old_publication(s, plan, rendered, *, council=False):
+    """Reconstruct the old disclosure for comparison only. Never offer it to post."""
+    body = plan["summary"].rstrip() + "\n\n" + disclosure(s, plan["participants"], legacy=not council, council=council)
+    return dict(rendered, payload=dict(rendered["payload"], body=body))
+
+
+def fingerprint(s, rendered, nonce):
+    return digest(["git-gauntlet", s["id"], s["revision"], rendered, nonce])
+
+
+def preview(s, plan):
+    rendered = render(s, plan)
+    nonce = secrets.token_hex(16)
+    key = fingerprint(s, rendered, nonce)
+    # The CLI holds the shared lock across pointer and run writes. A partial
+    # write invalidates the old grant and requires presenting another preview.
+    review.save(review.preview_path(plan["target"]), digest(nonce))
+    s["drafts"][plan["target"]] = nonce
+    return {"preview": rendered, "fingerprint": key}
+
+
+def live(s):
+    """Re-read all linked PRs with the original viewer. No comment reads."""
+    profile = profile_store.load(s["profile"])
+    identities = profile["identities"]
+    provider = scope.GitHub()
+    check(provider.viewer().lower() == identities[0], "Authenticated viewer changed")
+    pins = []
+    for old in s["pins"]:
+        path = profile_store.approved(profile, old["repo"])["path"]
+        pins.append(scope.pin(old["repo"], old["number"], path, identities, provider=provider))
+    return pins
+
+
+def claim(s, plan, approved, previous, read_current=live):
+    rendered = render(s, plan)
+    nonce = s["drafts"].get(plan["target"])
+    key = fingerprint(s, rendered, nonce)
+    pointer = review.preview_path(plan["target"])
+    check(nonce and approved == key and pointer.exists() and review.read(pointer) == digest(nonce),
+          "Present the exact draft and obtain explicit human authorization")
+    # Same wire action across runs must not be blindly retried after a timeout.
+    identity = {k: v for k, v in rendered.items() if k not in ("validation", "verifier")}
+    ref = digest(identity if plan["kind"] != "implement" else [s["id"], identity])
+    check(ref not in previous, "Already reserved or confirmed. Inspect outcome before any retry")
+    if plan["kind"] == "publish":
+        check(all(digest(old_publication(s, plan, rendered, council=c)) not in previous
+                  for c in (False, True)),
+              "Existing review from a prior release. Verify its receipt before any retry")
+    check(not any(row["status"] == "reserved" and row["target_hash"] == digest(plan["target"])
+                  for row in previous.values()), "Resolve the prior uncertain operation on this target")
+    review.fresh(s, read_current(s))
+    pointer.unlink()
+    del s["drafts"][plan["target"]]
+    previous[ref] = {"status": "reserved", "run": s["id"], "time": review.now(),
+                     "kind": plan["kind"], "target_hash": digest(plan["target"]),
+                     "action_hash": digest(rendered)}
+    return {"reservation": ref, "action": rendered}
+
+
+def settle(s, plan, previous, ref, outcome):
+    row = previous[ref]
+    rendered = render(s, plan, settling=True)
+    if plan["kind"] == "publish" and row["action_hash"] != digest(rendered):
+        for council in (True, False):
+            prior = old_publication(s, plan, rendered, council=council)
+            if row["action_hash"] == digest(prior):
+                rendered = prior
+                break
+    check(row["status"] == "reserved" and row["run"] == s["id"] and
+          row["action_hash"] == digest(rendered), "No matching unresolved reservation")
+    if outcome == "confirmed":
+        row.update(status="confirmed", settled=review.now())
+        if plan["kind"] == "implement":
+            s.setdefault("implemented", {})[plan["target"]] = digest(plan["changes"])
+    elif outcome == "absent":
+        # Invalidate the prior preview as well. A retry requires a new human decision.
+        review.preview_path(plan["target"]).unlink(missing_ok=True)
+        del previous[ref]
+        s["drafts"].pop(plan["target"], None)
+    else:
+        raise ValueError("Uncertain outcomes must remain reserved")
+    return rendered
+
+
+def push_check(rendered, checkout):
+    """Check the locally verified tip, fast-forward ancestry and scope of the proposed ref."""
+    check(checkout and checkout.is_absolute() and checkout.is_dir(),
+          "Provide --checkout with the absolute path of the isolated correction checkout")
+    head, commit = rendered["head"], rendered["commit"]
+    check(scope._git(checkout, "rev-parse", "--verify", "HEAD").strip() == commit,
+          "Checkout tip differs from the proposed commit")
+    check(not scope._git(checkout, "status", "--porcelain", "--untracked-files=normal"),
+          "Review and reconcile uncommitted work before pushing")
+    check(scope._git(checkout, "rev-parse", "--is-shallow-repository").strip() == "false",
+          "Verify the full correction history")
+    grafts = scope._git(checkout, "rev-parse", "--git-path", "info/grafts").rstrip("\n")
+    check(not (checkout / grafts).exists(), "Cannot verify altered Git history")
+    scope._git(checkout, "check-ref-format", "refs/heads/" + rendered["branch"])
+    scope._git(checkout, "merge-base", "--is-ancestor", head, commit)
+    check(scope._git(checkout, "diff", "--name-only", "--no-textconv", "--no-ext-diff",
+                     "--no-renames", "--ignore-submodules=none", head, commit, "--"),
+          "No correction delta from the reviewed head")
+
+
+def publication_check(state, rendered, expected, *, settling=False):
+    from receipt import check_publication
+    target = next(p for p in state["pins"] if p["url"] == rendered["target"])
+    profile = profile_store.load(state["profile"])
+    profile_store.approved(profile, target["repo"])
+    check(profile["identities"][0] == target["viewer"], "Account differs from original viewer")
+    return check_publication(target, rendered, expected=expected, settling=settling)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("operation", choices=["preview", "claim", "confirmed", "absent"])
+    parser.add_argument("run")
+    parser.add_argument("reference", nargs="?", help="approved fingerprint or reservation ID")
+    parser.add_argument("--human-authorized", action="store_true")
+    parser.add_argument("--verified-outcome", action="store_true")
+    parser.add_argument("--checkout", type=Path, help="isolated checkout for a push claim")
+    args = parser.parse_args()
+    try:
+        plan = json.load(sys.stdin)
+        with review.locked():
+            path = review.filename(args.run)
+            state = review.read(path)
+            ledger = review.home() / "reservations.json"
+            rows = review.read(ledger) if ledger.exists() else {}
+            if args.operation == "preview":
+                result = preview(state, plan)
+            elif args.operation == "claim":
+                check(args.human_authorized, "Wait for explicit authorization in this conversation")
+                try:
+                    result = claim(state, plan, args.reference, rows)
+                    if plan["kind"] == "push":
+                        push_check(result["action"], args.checkout)
+                    if plan["kind"] == "publish":
+                        publication_check(state, result["action"], expected=False)
+                except Exception:
+                    # Consume stale or failed previews even when a live recheck fails.
+                    state["drafts"].pop(plan["target"], None)
+                    review.save(path, state)
+                    raise
+            else:
+                check(args.verified_outcome, "Verify outcome with first-party evidence")
+                rendered = settle(state, plan, rows, args.reference, args.operation)
+                result = {"outcome": args.operation}
+                if plan["kind"] == "publish":
+                    url = publication_check(state, rendered, settling=True,
+                                            expected=args.operation == "confirmed")
+                    if url:
+                        result["url"] = url
+            review.save(path, state)
+            if args.operation != "preview":
+                review.save(ledger, rows)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+    except (ValueError, OSError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

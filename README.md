@@ -1,0 +1,176 @@
+# Git Gauntlet 2.5.1
+
+*Independent reviews. Verified findings. Human decisions.*
+
+Git Gauntlet reviews GitHub pull requests privately in Codex or Claude Code. The Chief Reviewer assigns each specialist a fresh investigation, verifies the evidence and recommends whether to merge. Corrections, posting and pushing each have a separate human decision.
+
+## What changed in 2.5.1
+
+Start with `$git-gauntlet help` in Codex or `/git-gauntlet help` in Claude Code. The [command guide](#command-guide) works before setup and explains which tasks save data or require approval. Ask for `version` to check the installation in the current client.
+
+### Also included from 2.5.0
+
+Test a lesson against an earlier change, a clean control and a different example of the same risk. [Private replays and audits](shared/references/evaluation.md) compare human grades across versions and flag rules for maintenance. The operator runs the clients separately. No review history, source or question is exported without approval.
+
+### Also included from 2.4.0
+
+Connect [shared review knowledge](shared/references/knowledge.md) to approved targets in your own workspace. Keep organization and domain rules in a private knowledge repository, repository rules with their code and personal lessons in your profile. Only an explicitly approved revision can supply shared questions. Each change to that revision requires confirmation. No shared repository is required.
+
+### Also included from 2.3.0
+
+Use [private learning](shared/references/learning.md) to investigate a correction or challenge a review. The Chief checks what was knowable at the original revision, requests a blind replay and proposes a focused investigation question. You decide whether to retain it. An approved, active question goes only to relevant reviewers. Previous conclusions stay out of their briefs.
+
+### Also included from 2.2.1
+
+Private reviews now include [**What would change**](shared/references/synthesis.md#what-would-change) by default whenever fixes are proposed. Each example shows the same situation in the reviewed version and with the proposed fix. You can read the practical effect first and use the detailed findings to check the evidence. Examples stay private unless you explicitly include them in an approved posting plan.
+
+### Also included from 2.2
+
+Both platforms now schedule reviewers automatically. The Chief fills available slots, replaces finished reviewers immediately and backs off when the host is busy. Review depth, evidence requirements and approval rules stay the same.
+
+### Also included from 2.1
+
+- The Chief starts with an editable plan. Each reviewer receives a focused [brief](shared/references/coverage.md) and returns a completion receipt for one attempt on the pinned revisions. Shared filenames and deleted paths remain distinct.
+- The Examiner gets [test-integrity leads](shared/references/evidence.md). Execution records distinguish full runs from focused checks, skips and empty selections. The helper never executes a submitted command.
+- Follow-ups preserve unresolved concerns across revisions. Closing one requires independent challenge and checked current evidence. A reset invalidates old previews even if the profile name is reused.
+- The [blind comparison harness](docs/benchmarking.md) ships in the ZIP, outside the installed skill. It does not start clients or collect user data automatically.
+
+## Install
+
+**Upgrading from an earlier Git Gauntlet 2.x release, Code Council 1.1.0 or independent-review 1.0.0?** Use [the upgrade command](#update-or-remove) to replace an existing managed installation. For a fresh install, choose one client or both.
+
+Use a trusted copy of the release ZIP. Check its SHA-256 against the value supplied with the release before unpacking. No Python packages, account linking, network calls or administrator access are needed for installation. Use a local macOS or Linux account with Python 3.10+ (3.11+ recommended for TOML), Git 2.37+ and the GitHub CLI for live reviews. The chosen AI client must support real subagents and local skill/script access. Review requires a signed-in GitHub.com account with read access and trusted local checkouts with complete Git history.
+
+From the extracted `git-gauntlet-2.5.1` directory or this package source folder run **one** command. The installer checks the packaged runtime files against `MANIFEST.sha256` before copying them.
+
+| Target | Command | Installed skill |
+|---|---|---|
+| Codex | `python3 -B install.py codex` | `~/.agents/skills/git-gauntlet` |
+| Claude Code | `python3 -B install.py claude` | `~/.claude/skills/git-gauntlet` |
+| Both | `python3 -B install.py both` | Both locations above |
+
+Start a fresh session. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
+
+## Command guide
+
+Use these in chat. Replace angle brackets with your own values. Square brackets mark optional arguments. Help and version require only the installed skill. They never start setup, inspect a profile, contact GitHub, launch reviewers or change files.
+
+| Task | Codex | Claude Code |
+|---|---|---|
+| List commands | `$git-gauntlet help` | `/git-gauntlet help` |
+| Explain a topic | `$git-gauntlet help [topic]` | `/git-gauntlet help [topic]` |
+| Check installed version | `$git-gauntlet version` | `/git-gauntlet version` |
+| Set up a workspace | `$git-gauntlet setup` | `/git-gauntlet setup` |
+| Inspect workspace settings | `$git-gauntlet profile` | `/git-gauntlet profile` |
+| Refresh approved facts | `$git-gauntlet refresh profile <slug>` | `/git-gauntlet refresh profile <slug>` |
+| Review a PR | `$git-gauntlet <PR URL>` | `/git-gauntlet <PR URL>` |
+| Request Full Gauntlet | `$git-gauntlet full <PR URL>` | `/git-gauntlet full <PR URL>` |
+| Revisit a PR | `$git-gauntlet follow-up <PR URL>` | `/git-gauntlet follow-up <PR URL>` |
+| Link two PRs | `$git-gauntlet <URL 1> <URL 2> as one linked change` | `/git-gauntlet <URL 1> <URL 2> as one linked change` |
+| Investigate a correction | `$git-gauntlet learn <fix URL> [--original <URL>]` | `/git-gauntlet learn <fix URL> [--original <URL>]` |
+| Correct a past assessment | `$git-gauntlet feedback <run ID>` | `/git-gauntlet feedback <run ID>` |
+| Inspect shared sources | `$git-gauntlet knowledge` | `/git-gauntlet knowledge` |
+| Approve or update a source | `$git-gauntlet knowledge connect` | `/git-gauntlet knowledge connect` |
+| Check a manifest | `$git-gauntlet knowledge validate` | `/git-gauntlet knowledge validate` |
+| Prepare a knowledge PR privately | `$git-gauntlet knowledge propose` | `/git-gauntlet knowledge propose` |
+| Audit review knowledge | `$git-gauntlet knowledge audit` | `/git-gauntlet knowledge audit` |
+| Test a lesson privately | `$git-gauntlet replay` | `/git-gauntlet replay` |
+
+### Get help with a task
+
+Use `review`, `profile`, `learn`, `knowledge` or `replay` as the topic. Each topic has examples and explains the effects of the command. These requests only show help, even if a PR URL appears in the message.
+
+| Example in Codex | Example in Claude Code |
+|---|---|
+| `$git-gauntlet help review` | `/git-gauntlet help review` |
+| `$git-gauntlet help profile` | `/git-gauntlet help profile` |
+| `$git-gauntlet help learn` | `/git-gauntlet help learn` |
+| `$git-gauntlet help knowledge` | `/git-gauntlet help knowledge` |
+| `$git-gauntlet help replay` | `/git-gauntlet help replay` |
+| `$git-gauntlet -h` | `/git-gauntlet -h` |
+| `$git-gauntlet knowledge connect --help` | `/git-gauntlet knowledge connect --help` |
+
+Both `-h` and `--help` work before or after a command. The `--version` flag also shows the installed version. You can also ask “What can Git Gauntlet do?” or “How do I provide feedback on a review?” Unknown help topics return the command list. The [shared reference](shared/references/help.md) uses bare `git-gauntlet`. The client adds its prefix when displaying commands.
+
+## Run a review
+
+The initial **Adaptive** mode always assigns The Advocate, The Detective and The Guardian, then adds specialists for the change. **Full Gauntlet** invokes every relevant specialist and adds a deeper challenge even when the initial assessment is clean. Full Gauntlet can use more time and tokens.
+
+The roster has 26 named reviewers including the Chief. Specialists for unfamiliar technology are added on demand. The Scout investigates omissions with a neutral [coverage map](shared/references/coverage.md) in Full Gauntlet and in Adaptive when the risks or gaps warrant it. The Skeptic challenges conclusions. The Synthesizer connects related failures. Validation includes checks for weakened assertions, skipped cases and test runs that selected nothing.
+
+For a [follow-up](shared/references/follow-up.md), provide the same linked URLs. Git Gauntlet identifies the latest compatible verified run from 2.1 or later on this machine. It rechecks current behavior independently, shows what changed and accounts for each previous confirmed or still-unverified concern. Supply your prior private report after independent investigation if needed to recover context. Rewrites and changes to the base or requirements trigger a fresh investigation. Approvals never carry over.
+
+### Parallel reviewers
+
+**Automatic** uses the slots the client and its policies allow. If four slots are free, up to four reviewers start together. As soon as one finishes and releases its slot, another can start. When the client hides availability, the Chief tries one real launch at a time while earlier reviewers work. A busy host can delay launches. A single slot still covers all selected roles in sequence. Parallel reviews can consume your rate allowance faster.
+
+- For a single review append “use at most 3 concurrent reviewers” or “use automatic concurrency” to the review request.
+- To change your workspace default, ask the skill to “save a cap of 3 concurrent reviewers” or “restore automatic concurrency for this workspace.” Both clients share that setting. Numeric caps range from 1 to 100.
+- An upgrade preserves any saved number, including 2. Older versions could save 2 when you chose only a review depth. Ask to restore automatic scheduling to clear that value. Without a saved number, new runs use automatic scheduling immediately.
+
+See the [scheduling procedure](shared/references/procedure.md#2-launch-the-review) for command-line controls. The Chief checks and reports native availability. The local helper tracks assignments and cannot query or change the client's own limits.
+
+### What to expect
+
+1. **Guided setup** confirms your workspace, GitHub identities, approved organizations, lookback (five years by default), repository relationships and preferred depth. You can skip online suggestions. Confirm exact repositories, exclusions and paths before discovery. The Chief Reviewer investigates twelve areas, refreshes facts at the reviewed revisions and asks before adding projects or retaining lessons.
+2. **Reviewers** investigate the same pinned change independently. The Chief Reviewer announces each completion without revealing conclusions. If recovery fails, choose whether to retry, accept clearly identified gaps or stop.
+3. **Synthesis** begins after the completion notice. The Chief Reviewer checks conflicting claims, traces user impact and commissions additional challenges. Third-party reviews stay separate unless you request a comparison.
+4. **Merge recommendation** gives the merge decision and its reasons for each PR and the linked rollout. **What would change** gives a simple before-and-after example for each proposed fix. **Findings** include the [checked citations](shared/references/evidence.md), severity, confidence, suggested fixes, validation and remaining uncertainty. Up to three high-value human checks appear only when needed.
+5. **Your decision** determines what happens next. For your work, choose corrections, written feedback, deeper investigation or no action. For someone else's work, inspect the proposed feedback and posting plan. The helpers never publish or push. The Chief Reviewer must obtain permission for each specific action on each PR and recheck the revisions before acting.
+
+### Local control and offline setup
+
+New workspaces default to `~/.local/share/git-gauntlet`. To select another private data root, set `GIT_GAUNTLET_HOME` to the same absolute path in both clients. Existing installations retain their data in place. Choose an owner-only directory outside repositories, cloud sync and installed skills. Data is local plaintext. Profiles can contain account handles, hashed aliases, paths, facts, evidence, judgments and preferences. Runs contain PR metadata, assignments, brief coverage evidence and exclusions, finding locations and hashes, validation status, follow-up dispositions and action hashes. Private ledger files are separate from the portable archive. Host transcripts have separate privacy controls. Never distribute these directories.
+
+For an offline start, first agree on the checkout and provisional login. Set the variables below to the selected values. Use the Claude installation path instead of the Codex path if applicable. This sequence initializes, binds and scans one approved repository. Run it only after deciding to include that repository.
+
+```sh
+SKILL="$HOME/.agents/skills/git-gauntlet"
+PROFILE="workspace-slug"
+CHECKOUT="/absolute/path/to/approved/checkout"
+REPO="owner/name"
+LOGIN="confirmed-login"
+REV="$(git --no-replace-objects -C "$CHECKOUT" rev-parse --verify 'HEAD^{commit}')"
+python3 -B "$SKILL/scripts/profile.py" "$PROFILE" init --login "$LOGIN"
+python3 -B "$SKILL/scripts/profile.py" "$PROFILE" approve "$REPO" --path "$CHECKOUT" --confirmed
+python3 -B "$SKILL/scripts/profile.py" "$PROFILE" scan "$REPO" --rev "$REV"
+python3 -B "$SKILL/scripts/profile.py" "$PROFILE" status
+```
+
+Continue guided discovery in chat. The scan alone leaves areas outstanding. Live PR review needs the verified GitHub identity and the actual PR head. Use the [discovery guide](shared/references/discovery.md) for evidence correction, refresh, exclusions, consent, preferences, lesson deletion or profile reset. A reset removes one profile. Review records and scratch files are managed separately.
+
+## Update or remove
+
+Quit active reviews or finish reconciling outstanding actions first. From the extracted release directory run the following command, replacing `both` with `codex` or `claude` to update just one client.
+
+```sh
+python3 -B install.py both --update
+```
+
+The installer checks both selected destinations before changing either. It accepts unmodified managed stable 2.x installations up to the incoming version, including patch updates. Downgrades require the manual rollback below. It also recognizes managed `code-council` 1.1.0 and `independent-review` 1.0.0 installations and refuses ambiguous or modified ones. If an unrelated skill owns an old name, use `--keep-legacy` on install and update. This leaves both legacy skill paths untouched. Set a separate `GIT_GAUNTLET_HOME` if the legacy data is unrelated. Start new client sessions.
+
+- **Data stays in place.** The runtime uses the sole populated root under `~/.local/share/` named `git-gauntlet`, `code-council` or `independent-review`. When several contain data, explicitly select the intended one. Overrides in order are `GIT_GAUNTLET_HOME`, `CODE_COUNCIL_HOME`, `INDEPENDENT_REVIEW_HOME`. No copying or merging occurs.
+- **Depth carries over.** Previous comprehensive settings map to Full Gauntlet. Specify `review.py new` and `--full` for new scripts. Use the new [procedure](shared/references/procedure.md) for required planning, coverage and verification steps.
+- **Review compatibility.** Update both clients before sharing runs. Existing 2.1 runs keep their numeric limits. Confirm fresh pins and available slots before resuming. The completion and evidence formats changed in 2.1. Pre-2.1 runs lack profile instance checks and cannot authorize actions or seed follow-ups. Earlier ledgers remain available for inspection, removal and settlement of outstanding actions. Reassess before publishing or pushing. Each preview invalidates earlier previews for that target across clients sharing this store. The receipt checks recognize all three disclosure names.
+
+### Roll back or uninstall
+
+Keep the original release ZIP. Finish or reconcile outstanding actions, close both clients and move the installed `git-gauntlet` folders outside skill discovery paths. This also uninstalls the skill. Leave the private store untouched. For rollback, install the original ZIP into the same clients. Set the old release's data override to the same absolute private root when needed, for example `CODE_COUNCIL_HOME` for 1.1.0. Restart and begin a fresh review. Never reuse a newer ledger, preview or permission to act with an older helper. Distribute only the verified release archive where authorized.
+
+## Troubleshooting
+
+| Symptom | Next step |
+|---|---|
+| Help is missing or shows an older release | Use `version` in each client. Check the selected installation, update the relevant clients and start fresh sessions. If Python is unavailable, read the bundled [command reference](shared/references/help.md). |
+| Skill missing or wrong entry | Check personal skill path, duplicate names and managed policy. Restart Codex or run `/reload-skills` in Claude Code. Staging with `--home PATH` changes the install destination only. It does not change the client's home or profile root. |
+| No agents or no fresh context | Check client version, available slots, tool restrictions and [platform limits](docs/architecture.md). Use fresh non-forks. Never represent a single-agent pass as independent coverage. |
+| Only one or two reviewers start | Check the profile cap, any run override and actual free slots. A hidden capacity count allows one launch at a time, with overlap after each accepted launch. A busy or foreground-only client may have to wait. |
+| Private store denied | Check host file permissions and sandbox scope. Keep the root user-owned with mode 0700 and profile files 0600. Do not redirect data into the reviewed project. |
+| Cannot pin, or discovery required | Check the GitHub CLI account, approved path, full history, current SHA and remaining areas. Obtain missing objects from an authorized upstream. Re-scan after branch or lookback changes. |
+| Missing build isolation | Use static evidence and disclose the unrun checks. Never supply live credentials to project code. |
+| Update refuses to replace files | Preserve edits or unknown files separately, move the old install aside and reinstall. Put preferences in the profile. |
+| Revision drift, pending review or uncertain result | Stop. Inspect first-party evidence, reconcile reservations, reassess changed code and renew authorization. Never blindly retry. |
+
+## Inspect or evaluate
+
+The [architecture and source notes](docs/architecture.md), [review procedure](shared/references/procedure.md), [role selection guide](shared/references/selection.md), [approval workflow](shared/references/actions.md) and [validation results](docs/validation.md) describe the design and limits. Run `python3 -B -m unittest discover -s tests -v` for the isolated suite. Tests create temporary synthetic repositories and mock GitHub. See [benchmarking](docs/benchmarking.md) for the separate opt-in comparison workflow.
