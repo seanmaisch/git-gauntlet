@@ -20,6 +20,8 @@ Adaptive is the initial default. It checks requirements, correctness and regress
 
 Both modes weigh impact, likelihood, confidence and urgency. The report distinguishes merge, staging and production decisions where relevant. It explains what must wait, what to test and what can follow later. Follow-ups keep unchanged nonblocking items brief.
 
+Drafts number distinct requests and nest supporting details. Expand the reviewer count in the GitHub disclosure to see names and settings. The approval preview includes the complete text. A change to the feedback or participants requires a new preview and authorization.
+
 A review reads approved repositories, can refresh verified facts and saves a private review record. It leaves the PR untouched. Concurrency is automatic unless capped. Try `git-gauntlet full <PR URL> use at most 3 concurrent reviewers` for one review.
 
 ## Profile

@@ -313,13 +313,21 @@ class Installed(unittest.TestCase):
             self.assertNotIn(finding['quote'], ledger.read_text())
             people = {name:dict(tool=platform, model='not exposed', reasoning='not exposed',
                                 implementation='none') for name in ['chief', *state['jobs']]}
+            summary = ('Please check two cases.\n\n1. Preserve zero quota.\n'
+                       '   - Verify the display and the saved value.\n2. Keep the default for null.')
             plan = dict(target=info['url'], head=head, kind='publish', event='COMMENT',
-                        participants=people, summary='Preserve zero quota', comments=[
+                        participants=people, summary=summary, comments=[
                             dict(path='quota.py', line=2, side='RIGHT',
                                  body='A zero quota now falls back to five. Default only for None.')])
             self.run_cli(gate, 'preview', run, stdin=plan, fail=True)
             plan['comments'][0]['line'] = 1
-            token = self.run_cli(gate, 'preview', run, stdin=plan)['fingerprint']
+            preview = self.run_cli(gate, 'preview', run, stdin=plan)
+            body = preview['preview']['payload']['body']
+            self.assertTrue(body.startswith(summary + '\n\nAI review with Git Gauntlet ('))
+            self.assertIn(f'<summary>{len(people)} reviewers · Model not exposed</summary>', body)
+            self.assertEqual(body.count('Reasoning effort not exposed'), 1)
+            self.assertTrue(body.endswith('</details>'))
+            token = preview['fingerprint']
             pr['body'] = 'Changed acceptance criteria'
             host()
             self.run_cli(gate, 'claim', run, token, '--human-authorized', stdin=plan, fail=True)
@@ -327,6 +335,7 @@ class Installed(unittest.TestCase):
             host()
             token = self.run_cli(gate, 'preview', run, stdin=plan)['fingerprint']
             reservation = self.run_cli(gate, 'claim', run, token, '--human-authorized', stdin=plan)
+            self.assertEqual(reservation['action']['payload']['body'], body)
             self.assertEqual(reservation['action']['payload']['commit_id'], head)
             self.run_cli(review, 'forget', run, '--confirmed', fail=True)
             self.run_cli(gate, 'absent', run, reservation['reservation'], '--verified-outcome', stdin=plan)

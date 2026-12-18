@@ -1,4 +1,4 @@
-# Git Gauntlet 2.7.0 validation
+# Git Gauntlet 2.7.1 validation
 
 December 18, 2026. The offline checks used isolated macOS homes, synthetic Git histories and a disconnected GitHub transport. The test suite exercises the installed helpers. It never launches model sessions or writes to GitHub.
 
@@ -27,7 +27,7 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 
 ## Observed behavior
 
-**213 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
+**219 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
 
 | Suite | Tests | Examples |
 |---|---:|---|
@@ -38,21 +38,27 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 | [Snapshots](../tests/test_snapshot.py), [replays](../tests/test_replay.py), [scoring](../tests/test_effectiveness.py) and [audits](../tests/test_audit.py) | 21 | Exercise private export, historical isolation, anonymous grading, unknown measurements, stale knowledge and selected run accounting. |
 | [Sources](../tests/test_knowledge_source.py), [connections](../tests/test_knowledge_cli.py) and [proposals](../tests/test_proposal.py) | 14 | Enforce trusted commit selection, reject invalid blobs and linked self-review, bind approvals, isolate workspaces and preview scoped proposals. |
 | [Learning](../tests/test_learning_cli.py), [history](../tests/test_incident.py) and [rules](../tests/test_rules.py) | 15 | Distinguish historical examples from attributable reviews, validate neutral questions, authorize private retention, add specialists and reject drift or removed rules. |
-| [Workflow](../tests/test_workflow.py) | 35 | Refill slots on completion, probe unknown capacity, handle throttling without spending retries and wait at zero capacity. Reject incomplete, wrong-role, stale or replayed reports. Distinguish identical paths across PRs and removed files. Challenge gaps. Retire stale previews, including after profile recreation or uncertain outcome resolution. |
+| [Workflow](../tests/test_workflow.py) | 40 | Exercise scheduling, retries, independent coverage and fresh evidence. Check grouping, mixed or unavailable settings, escaped labels, approval changes and earlier disclosure formats. |
 | [Follow-up](../tests/test_follow_up.py) | 7 | Preserve an unresolved concern through consecutive unverified reviews. Require current evidence for closure and counterevidence for disagreement. |
 | [Evidence](../tests/test_evidence.py) | 10 | Verify Git citations and exact observed check records. Reject swapped or omitted executions. Treat contradictory, empty or all-skipped test results as unverified. |
 | [Test integrity](../tests/test_integrity.py) | 2 | Find removed, skipped and weakened tests and narrowed selection. Respect diff limits and linked scope. |
-| [Installed clients](../tests/test_installed.py) | 7 | Exercise automatic scheduling and per-run overrides in both installed clients. Use temporary homes and isolated host responses. Recheck linked revisions, correction history and a clean working tree. |
+| [Installed clients](../tests/test_installed.py) | 7 | Exercise automatic scheduling, per-run overrides, nested Markdown and grouped disclosure previews in both installed clients. Use temporary homes and isolated host responses. Recheck linked revisions, correction history and a clean working tree. |
 | [Profiles](../tests/test_profile.py) | 12 | Preserve numeric caps and restore automatic concurrency across depth changes. Isolate identities and workspaces, refresh facts, preserve the approval boundary for lessons. |
 | [Upgrades](../tests/test_upgrade.py) | 10 | Preserve profiles, check earlier installations and numeric patch upgrades, reject downgrades and local edits, restore both clients on interruption. |
-| [Publication receipts](../tests/test_receipt.py) | 9 | Check actor, content, diff position, earlier names, ambiguity and head changes. |
+| [Publication receipts](../tests/test_receipt.py) | 10 | Check actor, content, diff position, earlier names, compact and expanded disclosures, ambiguity and head changes. |
 | [Selection](../tests/test_roster.py) | 9 | Select core and dynamic reviewers, depth and Scout triggers. |
 | [Revision scope](../tests/test_scope.py) | 8 | Check merge bases, renamed files, authorship, linked metadata and safe exports. |
 | [Scenarios](../tests/test_cases.py) and [comparison](../tests/test_compare.py) | 12 | Exercise the fixture key, mixed deployments, grading, blind labels, frozen inputs and missing measurements. |
 
-The Codex skill validator and Claude Code's strict skill check passed on the disposable installs. The latter used a temporary plugin wrapper for validation only. The distributable installs standalone skills. Upgrades from the archived 2.5.1, 2.5.2 and 2.6.0 packages and a repeat update preserved the synthetic private store. The suite also tests older installations and interrupted updates.
+The Codex skill validator and Claude Code's strict skill check passed on the disposable installs. The latter used a temporary plugin wrapper for validation only. The distributable installs standalone skills. Upgrades from the archived 2.5.1, 2.5.2, 2.6.0 and 2.7.0 packages and a repeat update preserved the synthetic private store. The suite also tests older installations and interrupted updates.
 
-### Discovery decisions in 2.7.0
+### Peer review formatting in 2.7.1
+
+The installed-client fixture passes a draft with two numbered requests and a nested check through preview and reservation. Both clients preserve the numbering and indentation. The renderer lists shared settings once, keeps unavailable models distinct and leaves incomplete coverage outside the expandable section. A changed participant record invalidates approval even when the visible label stays the same. A matching earlier review blocks another submission, and confirmation requires the exact original text.
+
+Numbering is a writing instruction. The helper preserves the supplied text without rewriting it. A separate Codex drafting exercise produced two numbered scope questions with both conditional checks nested under the second question. The offline suite checks the generated Markdown and the approval workflow. It does not publish a live review or test GitHub's visual rendering.
+
+### Historical discovery decisions (2.7.0)
 
 A fresh Codex agent and a tool-free Claude Code session independently received the staged client instructions, discovery guide and the same four anonymous scenarios, with no answers. Both gave the following decisions. These model checks exercise interpretation. The separate offline tests execute the helpers in disposable Git repositories.
 
@@ -67,7 +73,7 @@ For a repeat check, present the scenario descriptions alone with the installed e
 
 ### Historical release judgment and defect detection results (2.6.0)
 
-The following results are retained from 2.6.0. This release reran the offline regression suite and evaluated the new discovery behavior separately.
+The following results are retained from 2.6.0. This release reran the offline regression suite and evaluated peer review formatting separately.
 
 The [judgment exercise](benchmarking.md#release-judgment) used a fresh Codex agent and a separate tool-free Claude Code session. Each received its installed entry point, common standards and the same 14 anonymous cases. The answer key was withheld. A separate nine-case single-reviewer exercise used the existing randomized defect fixtures with the candidate standards. An independent model graded those responses under opaque labels using the existing detection rubric. These are two different tests.
 

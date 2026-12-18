@@ -15,7 +15,16 @@ Before proposing APPROVE, inspect every failed or unverified execution across th
 
 Report only verified, actionable, introduced problems in proposed comments. Anchor an imperative title like `[P2] Preserve the zero limit` to a narrow line on the reviewed diff. Explain the supported trigger, harm, evidence and minimal correction in a short paragraph. Identify nonblocking suggestions as such. Avoid proposing REQUEST_CHANGES solely for deferred findings or a separately contained rollout condition. Put non-inline concerns in the summary. Omit nits and speculative criticism. For a clean review propose **No findings.** with a brief assessment, validation and material gaps, one neutral review and no inline comments.
 
-Create a private JSON plan for `action.py` on stdin. Use the actual URL and full SHA. Example structure below shows a single participant for brevity. Include **all** actual participants, keyed by role ID including `chief`, and label replacements, second-pass reviewers, follow-ups and any additional tools distinctly. Omit agents that never ran. Record the actual reviewing tool, model ID, reasoning effort and whether each tool or agent helped implement the change. Use only trusted runtime metadata or explicit configuration. Where unavailable write **not exposed**. Never infer settings from a default, prior run or skill. No secrets, hidden instructions, session logs or private workspace details.
+When a summary, inline comment or reply raises multiple distinct points, use a **numbered Markdown list**. Give each question, change or request its own top-level number. Indent related evidence, conditions and follow-up questions under the relevant item. Use nested numbers for ordered steps and bullets for supporting details. Match the number of items promised in the introduction. Keep a single request in prose. For example,
+
+> Could you confirm these two scope changes and update the description?
+>
+> 1. **Exports.** Should archived records appear in the download?
+> 2. **Search.** Should search return only active records?
+>    - If so, what should appear when only archived records match?
+>    - Please check that the next page still contains visible results.
+
+Create a private JSON plan for `action.py` on stdin. Use the actual URL and full SHA. Example structure below shows a single participant for brevity. Include **all** actual participants, keyed by role ID including `chief`, and label replacements, second-pass reviewers, follow-ups and any additional tools distinctly. Omit agents that never ran. Record the actual reviewing tool, model ID, reasoning effort and whether each tool or agent helped implement the change. Use only trusted runtime metadata or explicit configuration. Where unavailable write **not exposed**. Never infer settings from the Chief, another participant, a default, prior run or skill. No secrets, hidden instructions, session logs or private workspace details.
 
 ```json
 {
@@ -33,7 +42,9 @@ Create a private JSON plan for `action.py` on stdin. Use the actual URL and full
 }
 ```
 
-Each inline location must match an explicitly inline, [verified primary anchor](evidence.md) at this PR, path, side and line. Use the summary for other locations. The helper appends a Git Gauntlet disclosure naming the skill, platform, mode, Chief Reviewer and participating reviewers, along with any incomplete coverage. Keep internal deliberation private. Verify it for accuracy and verify every line against the pinned diff. RIGHT denotes the new side and LEFT the old. Use `[]` for no comments. The supported posting format is one GitHub review. Default to COMMENT. Use APPROVE or REQUEST_CHANGES only for an independent reviewer with explicit approval of that exact event. If a different format is requested, keep it private unless it can be guarded equivalently. Standalone drafts must include the disclosure in every comment. This release supports the single-review format for approved delivery.
+Write the feedback only in `summary`. The helper appends one disclosure with platform, mode, implementation involvement and any incomplete coverage visible. Its [expandable section](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections) counts the Chief among reviewers, lists shared settings once and groups participants by the settings that differ. Check every name and setting, including readable technology labels, for accuracy and suitability for posting. Show the entire rendered Markdown to the user before approval, including the collapsed content. Keep internal deliberation private.
+
+Each inline location must match an explicitly inline, [verified primary anchor](evidence.md) at this PR, path, side and line. Use the summary for other locations. Verify every line against the pinned diff. RIGHT denotes the new side and LEFT the old. Use `[]` for no comments. The supported posting format is one GitHub review. Default to COMMENT. Use APPROVE or REQUEST_CHANGES only for an independent reviewer with explicit approval of that exact event. If a different format is requested, keep it private unless it can be guarded equivalently. Standalone drafts must include the disclosure in every comment. This release supports the single-review format for approved delivery.
 
 ## Bind an action to the human decision
 

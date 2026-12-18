@@ -1,10 +1,16 @@
-# Git Gauntlet 2.7.0
+# Git Gauntlet 2.7.1
 
 *Independent reviews. Verified findings. Human decisions.*
 
 Git Gauntlet reviews GitHub pull requests privately in Codex or Claude Code. The Chief Reviewer assigns each specialist a fresh investigation, verifies the evidence and recommends whether to merge. Corrections, posting and pushing each have a separate human decision.
 
-## What changed in 2.7.0
+## What changed in 2.7.1
+
+[Peer review comments](#peer-review-comments) now number separate requests and nest related questions. The GitHub disclosure groups reviewers who share settings. Expand it to see the full roster. A missing model or reasoning setting stays marked **not exposed**.
+
+Both clients use the new format automatically. No workspace migration or refresh is required. If you have an unpublished draft, preview it again and approve the exact new text before posting. If a submission is unresolved, check its original receipt before retrying.
+
+### Also included from 2.7.0
 
 Discovery now surfaces local branch tips and pinned submodule relationships. Inspect them with `$git-gauntlet profile context <owner/repo>` in Codex or `/git-gauntlet profile context <owner/repo>` in Claude Code. The command is read-only. A comparison keeps the primary revision intact and never opens another repository automatically.
 
@@ -59,11 +65,11 @@ Both platforms now schedule reviewers automatically. The Chief fills available s
 
 **Upgrading from an earlier Git Gauntlet 2.x release, Code Council 1.1.0 or independent-review 1.0.0?** Use [the upgrade command](#update-or-remove) to replace an existing managed installation. For a fresh install, choose one client or both.
 
-Place `git-gauntlet-2.7.0.zip` and its matching `git-gauntlet-2.7.0.zip.sha256` in the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
+Place `git-gauntlet-2.7.1.zip` and its matching `git-gauntlet-2.7.1.zip.sha256` in the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
 
 ```sh
-shasum -a 256 -c git-gauntlet-2.7.0.zip.sha256 && unzip git-gauntlet-2.7.0.zip
-cd git-gauntlet-2.7.0
+shasum -a 256 -c git-gauntlet-2.7.1.zip.sha256 && unzip git-gauntlet-2.7.1.zip
+cd git-gauntlet-2.7.1
 ```
 
 Stop if verification fails. On Linux you can use `sha256sum -c` in place of `shasum -a 256 -c`.
@@ -78,7 +84,7 @@ From the extracted directory or this package source folder run **one** command. 
 | Claude Code | `python3 -B install.py claude` | `~/.claude/skills/git-gauntlet` |
 | Both | `python3 -B install.py both` | Both locations above |
 
-Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.7.0. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
+Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.7.1. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
 
 ## Command guide
 
@@ -147,6 +153,12 @@ See the [scheduling procedure](shared/references/procedure.md#2-launch-the-revie
 3. **Synthesis** begins after the completion notice. The Chief Reviewer checks conflicting claims, traces user impact and commissions additional challenges. Third-party reviews stay separate unless you request a comparison.
 4. **Merge recommendation** gives separate decisions for each PR and the linked rollout. It groups immediate corrections, rollout conditions, staging checks and nonblocking follow-ups. **What would change** gives a simple before-and-after example for each proposed fix. **Findings** include the [checked citations](shared/references/evidence.md), priority, impact, likelihood, confidence, urgency, suggested fixes, validation and remaining uncertainty. Up to three high-value human checks appear only when needed.
 5. **Your decision** determines what happens next. For your work, choose corrections, written feedback, deeper investigation or no action. For someone else's work, inspect the proposed feedback and posting plan. The helpers never publish or push. The Chief Reviewer must obtain permission for each specific action on each PR and recheck the revisions before acting.
+
+### Peer review comments
+
+The Chief numbers separate questions and requests, then nests supporting details under each item. A single request stays in prose. The [drafting guide](shared/references/actions.md#prepare-a-review) includes an example.
+
+GitHub review drafts include one compact disclosure. The platform, mode, implementation involvement and any missing coverage stay visible. Expand the reviewer count to see the Chief, participating reviewers and settings. The count includes the Chief. Shared settings appear once and different configurations have separate groups. Review the entire preview, including the expandable content, before authorizing publication.
 
 ### How priorities work
 

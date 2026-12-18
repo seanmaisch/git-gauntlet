@@ -386,7 +386,9 @@ class WorkflowTests(unittest.TestCase):
         self.complete(s)
         self.assertEqual(review.status(s)["missing"], [role])
         plan = self.feedback(s)
-        self.assertIn("Incomplete coverage", action.render(s, plan)["payload"]["body"])
+        visible = action.render(s, plan)["payload"]["body"].split("<details>")[0]
+        self.assertIn("Incomplete coverage", visible)
+        self.assertIn(action.member_name(role), visible)
         with self.assertRaises(ValueError):
             action.preview(s, dict(plan, event="APPROVE"))
 
@@ -519,7 +521,7 @@ class WorkflowTests(unittest.TestCase):
         plan = self.feedback(s)
         outgoing = action.render(s, plan)
         s["mode"] = "full-council"
-        prior = action.old_publication(s, plan, outgoing, council=True)
+        prior = action.old_publication(s, plan, outgoing, "council")
         self.assertIn("Code Council (code-council)", prior["payload"]["body"])
         self.assertIn("Full Council", prior["payload"]["body"])
         for key in ("schema", "evidence", "obligations"):
@@ -583,7 +585,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(rendered["payload"]["commit_id"], self.pins[1]["head"])
         body = rendered["payload"]["body"]
         self.assertIn("not exposed", body)
-        self.assertIn("AI review with Git Gauntlet (git-gauntlet) · Codex · Adaptive", body)
+        self.assertIn("AI review with Git Gauntlet (Codex · Adaptive)", body)
         self.assertIn("The Chief Reviewer", body)
         self.assertIn("The Guardian", body)
         self.assertNotIn("independent-review", body)
@@ -608,13 +610,100 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             action.preview(s, dict(self.feedback(s, 0), event="REQUEST_CHANGES"))
 
+    def test_grouped_disclosure_keeps_unknown_models_separate(self):
+        s = self.complete(self.start_run(technologies=["Cache invalidation"]))
+        plan = self.feedback(s)
+        people = plan["participants"]
+        for role, person in people.items():
+            person.update(tool="Codex", implementation="no")
+            if role in ("chief", "guardian"):
+                person["model"] = "Model A"
+        body = action.render(s, plan)["payload"]["body"]
+        self.assertEqual(body.count("Codex"), 1)
+        self.assertEqual(body.count("No implementation involvement"), 1)
+        self.assertEqual(body.count("Reasoning effort not exposed"), 1)
+        self.assertIn(f"<summary>{len(people)} reviewers · Model A (2) · "
+                      f"Model not exposed ({len(people)-2})</summary>", body)
+        self.assertIn("- **Model A** — The Chief Reviewer, The Guardian\n", body)
+        self.assertIn("- **Model not exposed** — The Advocate", body)
+        self.assertNotIn("tech-cache", body)
+        self.assertIn("Cache invalidation specialist", body)
+        self.assertEqual(body.count("\n- "), 2)
+        self.assertEqual(body, action.render(s, dict(plan, participants=dict(reversed(people.items()))))
+                         ["payload"]["body"])
+
+    def test_mixed_settings_disclose_implementation_and_bind_private_metadata(self):
+        s = self.complete(self.start_run("claude"))
+        plan = self.feedback(s)
+        people = plan["participants"]
+        people["chief"].update(model="Model A", reasoning="high", implementation="yes")
+        people["extra"] = dict(tool="Other", model="Model A", reasoning="low", implementation="no")
+        shown = action.preview(s, plan)
+        body = shown["preview"]["payload"]["body"]
+        visible = body.split("<details>")[0]
+        self.assertIn("Implementation involvement", visible)
+        for value in ("yes (1)", "unknown (", "no (1)"):
+            self.assertIn(value, visible)
+        self.assertIn("Tool Other · Model A · Reasoning low · Implementation no** — extra", body)
+        self.assertIn("Reasoning high · Implementation yes** — The Chief Reviewer", body)
+        for key in ("model", "implementation", "reasoning", "tool"):
+            changed = deepcopy(plan)
+            changed["participants"]["chief"][key] = "changed"
+            with self.assertRaises(ValueError):
+                self.claim(s, changed, shown["fingerprint"])
+        self.assertFalse(self.rows)
+
+    def test_shared_settings_do_not_repeat_and_approval_covers_tool_alias(self):
+        s = self.complete(self.start_run())
+        plan = self.feedback(s)
+        for person in plan["participants"].values():
+            person.update(model="Model A", reasoning="medium", implementation="no")
+        shown = action.preview(s, plan)
+        body = shown["preview"]["payload"]["body"]
+        for text in ("Model A", "medium", "Codex", "implementation"):
+            self.assertEqual(body.count(text), 1)
+        self.assertNotIn("\n- ", body)
+        for person in plan["participants"].values():
+            person["tool"] = "Codex"
+        self.assertEqual(body, action.render(s, plan)["payload"]["body"])
+        with self.assertRaises(ValueError):
+            self.claim(s, plan, shown["fingerprint"])
+
+    def test_disclosure_labels_cannot_end_the_details_or_create_extra_items(self):
+        s = self.complete(self.start_run(technologies=["Queue </details> & **worker**"]))
+        plan = self.feedback(s)
+        plan["participants"]["chief"]["model"] = "Test </summary></details>"
+        body = action.render(s, plan)["payload"]["body"]
+        self.assertEqual(body.count("</details>"), 1)
+        self.assertEqual(body.count("</summary>"), 1)
+        self.assertIn("Queue &lt;/details&gt; &amp;", body)
+        self.assertNotIn("**worker**", body)
+
+    def test_expanded_gauntlet_receipt_settles_exactly_and_blocks_compact_retry(self):
+        s = self.complete(self.start_run())
+        plan = self.feedback(s)
+        shown = action.preview(s, plan)
+        prior = deepcopy(shown["preview"])
+        lines = ["AI review with Git Gauntlet (git-gauntlet) · Codex · Adaptive"]
+        for role in sorted(plan["participants"]):
+            lines.append(f"- {action.member_name(role)} — tool codex, model not exposed, "
+                         "reasoning not exposed, implementation unknown")
+        prior["payload"]["body"] = plan["summary"] + "\n\n" + "\n".join(lines)
+        ref = review.digest(prior)
+        self.rows[ref] = dict(status="reserved", run=s["id"], action_hash=ref)
+        with self.assertRaises(ValueError):
+            action.settle(s, dict(plan, summary="Other"), self.rows, ref, "confirmed")
+        self.assertEqual(action.settle(s, plan, self.rows, ref, "confirmed"), prior)
+        with self.assertRaisesRegex(ValueError, "prior release"):
+            self.claim(s, plan, shown["fingerprint"])
+
     def test_disclosure_for_old_run_and_unsettled_publication(self):
         s = self.complete(self.start_run("claude", comprehensive=True))
         s["mode"] = "comprehensive"
         plan = self.feedback(s)
         shown = action.preview(s, plan)
         body = shown["preview"]["payload"]["body"]
-        self.assertIn("Git Gauntlet (git-gauntlet) · Claude Code · Full Gauntlet", body)
+        self.assertIn("Git Gauntlet (Claude Code · Full Gauntlet)", body)
         self.assertIn("The Scout", body)
         prior = deepcopy(shown["preview"])
         original = "AI review with independent-review (claude, comprehensive mode)."

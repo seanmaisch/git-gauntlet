@@ -1,6 +1,6 @@
 # Git Gauntlet design and capability boundaries
 
-Version 2.7.0 targets local Codex and Claude Code sessions. Sources were checked on December 15, 2026 and scheduling guidance on December 16. Check actual host features at runtime. CLI flags and limits can differ by release, plan, organization policy and client.
+Version 2.7.1 targets local Codex and Claude Code sessions. Sources were checked on December 15, 2026 and scheduling guidance on December 16. Check actual host features at runtime. CLI flags and limits can differ by release, plan, organization policy and client.
 
 ## What belongs where
 
@@ -40,5 +40,7 @@ The common [assignment](../shared/references/assignment.md#assess-each-material-
 **Assignment and execution records.** An assignment binds the run, ordered pins, role, attempt number and owned obligations. The host still supplies actual handles and results. The receipt records the changed files examined without conclusions. Explicit gaps or uncovered file IDs trigger a Scout. An execution ID binds a separate, observed command to its exact source, workspace, reviewer, order and result. Hashes check consistency. They cannot attest to human intent, execution or the quality of a review.
 
 **Hosting.** The [pinned GitHub adapter](../shared/references/scope.md) and [controlled actions](../shared/references/actions.md) separate reads, immutable scope and actual writes. Each approved workspace can contain explicitly linked projects, including multiple organizations, under the same verified viewer. This version reviews one open PR per repository in a set, on GitHub.com with full, trusted local Git object stores, SHA-1 and UTF-8 paths. A second provider needs normalized scope, identity, receipt and action adapters with equivalent tests. The installation never grants access to another provider or organization.
+
+**Disclosure and approval.** The Chief formats numbered requests while drafting. The [action helper](../shared/scripts/action.py) preserves that Markdown and groups participants by tool, model, reasoning effort and implementation involvement. Missing settings stay explicit. The preview fingerprint binds the participant data as well as the rendered review, even if different inputs display identically. Earlier disclosure formats are reconstructed only for duplicate detection and settling outstanding reservations. Confirmation still requires the exact original review body.
 
 **Failure model.** The Python tools enforce transition order, binding, duplicate reservations and local consistency under a file lock. The lead must still authenticate user intent, verify the meaning of facts, check independent context, compare the human-visible draft, and use a suitably restricted client for authorized edits and writes. No local helper can prevent unrelated tools or a privileged user bypassing it. Read and write requests are separate. Push uses an expected old tip plus fast-forward verification. Review delivery binds to the exact commit and checks the outcome. On ambiguity, stop.

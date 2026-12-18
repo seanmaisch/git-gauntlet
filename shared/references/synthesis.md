@@ -29,7 +29,7 @@ Assign **one overall priority** after weighing these factors. P0 calls for immed
 
 Use this heading first in the private report. Lead with what can proceed now and the most important reason in everyday words. For each PR give **merge**, **merge after specified checks**, **hold** or **insufficient coverage**. Give separate staging and production rollout decisions where applicable, naming conditions, linked order and any feature that stays off. Identify coupled steps explicitly. Missing essential evidence precludes an unconditional merge recommendation.
 
-Then list only relevant groups in this order, using IDs and short actions. Put each issue in its most useful group once.
+Then list only relevant groups in this order, using IDs and short actions. Put each issue in its most useful group once. When a response or follow-up raises several distinct requests or questions, number them in Markdown and indent supporting details and conditional questions under the relevant item. Preserve finding IDs across reviews, even when list positions change.
 
 1. **Fix now** — what must change before the affected step.
 2. **Before rollout** — checks, decisions or changes required before wider exposure.

@@ -1,5 +1,7 @@
 """Git Gauntlet. Render and bind a one-use action to a verified run. Never posts, edits, or pushes."""
 import argparse
+from collections import Counter
+import html
 import json
 from pathlib import Path
 import re
@@ -26,32 +28,82 @@ def member_name(role):
     return role
 
 
-def disclosure(s, participants, *, legacy=False, council=False):
+FIELDS = ("tool", "model", "reasoning", "implementation")
+PRIOR_FORMATS = ("expanded", "council", "legacy")
+
+
+def literal(value):
+    """Keep runtime labels inside their Markdown text, including specialist names."""
+    return re.sub(r"[\\`*_\[\]~@#|]", lambda m: f"&#{ord(m[0])};", html.escape(value, quote=False))
+
+
+def disclosure(s, participants):
     required = {"chief"} | {k for k, job in s["jobs"].items() if job["attempts"] and
                            any(a["handle"] for a in job["attempts"])}
     check(isinstance(participants, dict) and required.issubset(participants),
           "Include the Chief and every participating agent")
-    if legacy:
-        # Reconstruct v1.0 bytes only to check prior reservations and receipts.
-        mode = "adaptive" if s["mode"] == "adaptive" else "comprehensive"
-        lines = [f"AI review with independent-review ({s['platform']}, {mode} mode)."]
-    else:
-        platform = {"codex": "Codex", "claude": "Claude Code"}[s["platform"]]
-        brand = "Code Council (code-council)" if council else "Git Gauntlet (git-gauntlet)"
-        mode = profile_store.mode_name(s["mode"])
-        if council and s["mode"] != "adaptive":
-            mode = "Full Council"
-        lines = [f"AI review with {brand} · {platform} · {mode}"]
-
-    for role, data in sorted(participants.items()):
-        fields = ("tool", "model", "reasoning", "implementation")
-        check(line(role) and set(data) == set(fields) and all(line(data[k]) for k in fields),
+    for role, data in participants.items():
+        check(line(role) and isinstance(data, dict) and set(data) == set(FIELDS)
+              and all(line(data[k]) for k in FIELDS),
               "Supply tool, model, reasoning and implementation for each role")
-        label = role if legacy else member_name(role)
-        lines.append(f"- {label} — " + ", ".join(f"{k} {data[k]}" for k in fields))
-    if review.status(s)["missing"]:
-        lines.append("Incomplete coverage — " + ", ".join(review.status(s)["missing"]))
-    return "\n".join(lines)
+    platform = {"codex": "Codex", "claude": "Claude Code"}[s["platform"]]
+    mode = profile_store.mode_name(s["mode"])
+    technologies = s.get("plan", {}).get("technologies", {})
+
+    def name(role):
+        if role in technologies:
+            return literal(technologies[role]) + " specialist"
+        return literal(member_name(role))
+
+    # Factor out only fields that match across the entire roster. Keep the
+    # other fields together so no model or effort is attributed by inference.
+    groups = {}
+    counts = {k: Counter() for k in FIELDS}
+    for role in sorted(participants, key=lambda r: (r != "chief", r)):
+        data = participants[role]
+        for k in FIELDS:
+            counts[k][data[k]] += 1
+        groups.setdefault(tuple(data[k] for k in FIELDS), []).append(name(role))
+
+    involvement = counts["implementation"]
+    if set(involvement) <= {"no", "none"}:
+        note = "No implementation involvement"
+    else:
+        note = "Implementation involvement — " + ", ".join(
+            literal(v) if len(involvement) == 1 else f"{literal(v)} ({n})"
+            for v, n in involvement.items())
+    lines = [f"AI review with Git Gauntlet ({platform} · {mode}) · {note}"]
+    missing = review.status(s)["missing"]
+    if missing:
+        lines.extend(["", "**Incomplete coverage** — " + ", ".join(map(name, missing))])
+
+    models = counts["model"]
+    def model_label(value):
+        return "Model not exposed" if value == "not exposed" else value
+
+    total = len(participants)
+    caption = f"{total} reviewer" + ("s" if total != 1 else "")
+    summary = " · ".join(model_label(v) if len(models) == 1 else f"{model_label(v)} ({n})"
+                         for v, n in models.items())
+    if len(summary) > 90:
+        summary = "Models and settings"
+    lines.extend(["", "<details>", f"<summary>{caption} · {html.escape(summary)}</summary>", ""])
+    shared = []
+    tool = next(iter(counts["tool"]))
+    if len(counts["tool"]) == 1 and tool not in (platform, s["platform"]):
+        shared.append("Tool " + literal(tool))
+    if len(models) == 1 and summary == "Models and settings":
+        shared.append("Model " + literal(next(iter(models))))
+    if len(counts["reasoning"]) == 1:
+        shared.append("Reasoning effort " + literal(next(iter(counts["reasoning"]))))
+    if shared:
+        lines.extend([" · ".join(shared), ""])
+    for values, names in groups.items():
+        labels = [literal(model_label(v)) if k == "model" else k.title() + " " + literal(v)
+                  for k, v in zip(FIELDS, values) if len(counts[k]) > 1]
+        prefix = "- **" + " · ".join(labels) + "** — " if labels else ""
+        lines.append(prefix + ", ".join(names))
+    return "\n".join([*lines, "", "</details>"])
 
 
 def render(s, plan, *, settling=False):
@@ -123,20 +175,40 @@ def render(s, plan, *, settling=False):
     return result
 
 
-def old_publication(s, plan, rendered, *, council=False):
-    """Reconstruct the old disclosure for comparison only. Never offer it to post."""
-    body = plan["summary"].rstrip() + "\n\n" + disclosure(s, plan["participants"], legacy=not council, council=council)
+def old_publication(s, plan, rendered, style):
+    """Reconstruct historical bytes for duplicate checks and settlement only."""
+    if style == "legacy":
+        mode = "adaptive" if s["mode"] == "adaptive" else "comprehensive"
+        lines = [f"AI review with independent-review ({s['platform']}, {mode} mode)."]
+    else:
+        platform = {"codex": "Codex", "claude": "Claude Code"}[s["platform"]]
+        brand = "Code Council (code-council)" if style == "council" else "Git Gauntlet (git-gauntlet)"
+        mode = profile_store.mode_name(s["mode"])
+        if style == "council" and s["mode"] != "adaptive":
+            mode = "Full Council"
+        lines = [f"AI review with {brand} · {platform} · {mode}"]
+    for role, data in sorted(plan["participants"].items()):
+        label = role if style == "legacy" else member_name(role)
+        lines.append(f"- {label} — " + ", ".join(f"{k} {data[k]}" for k in FIELDS))
+    missing = review.status(s)["missing"]
+    if missing:
+        lines.append("Incomplete coverage — " + ", ".join(missing))
+    body = plan["summary"].rstrip() + "\n\n" + "\n".join(lines)
     return dict(rendered, payload=dict(rendered["payload"], body=body))
 
 
-def fingerprint(s, rendered, nonce):
-    return digest(["git-gauntlet", s["id"], s["revision"], rendered, nonce])
+def fingerprint(s, rendered, nonce, plan):
+    fields = ["git-gauntlet", s["id"], s["revision"], rendered, nonce]
+    if plan["kind"] == "publish":
+        # A display label may differ from the private role ID.
+        fields.append(plan["participants"])
+    return digest(fields)
 
 
 def preview(s, plan):
     rendered = render(s, plan)
     nonce = secrets.token_hex(16)
-    key = fingerprint(s, rendered, nonce)
+    key = fingerprint(s, rendered, nonce, plan)
     # The CLI holds the shared lock across pointer and run writes. A partial
     # write invalidates the old grant and requires presenting another preview.
     review.save(review.preview_path(plan["target"]), digest(nonce))
@@ -160,7 +232,7 @@ def live(s):
 def claim(s, plan, approved, previous, read_current=live):
     rendered = render(s, plan)
     nonce = s["drafts"].get(plan["target"])
-    key = fingerprint(s, rendered, nonce)
+    key = fingerprint(s, rendered, nonce, plan)
     pointer = review.preview_path(plan["target"])
     check(nonce and approved == key and pointer.exists() and review.read(pointer) == digest(nonce),
           "Present the exact draft and obtain explicit human authorization")
@@ -169,8 +241,8 @@ def claim(s, plan, approved, previous, read_current=live):
     ref = digest(identity if plan["kind"] != "implement" else [s["id"], identity])
     check(ref not in previous, "Already reserved or confirmed. Inspect outcome before any retry")
     if plan["kind"] == "publish":
-        check(all(digest(old_publication(s, plan, rendered, council=c)) not in previous
-                  for c in (False, True)),
+        check(all(digest(old_publication(s, plan, rendered, style)) not in previous
+                  for style in PRIOR_FORMATS),
               "Existing review from a prior release. Verify its receipt before any retry")
     check(not any(row["status"] == "reserved" and row["target_hash"] == digest(plan["target"])
                   for row in previous.values()), "Resolve the prior uncertain operation on this target")
@@ -187,8 +259,8 @@ def settle(s, plan, previous, ref, outcome):
     row = previous[ref]
     rendered = render(s, plan, settling=True)
     if plan["kind"] == "publish" and row["action_hash"] != digest(rendered):
-        for council in (True, False):
-            prior = old_publication(s, plan, rendered, council=council)
+        for style in PRIOR_FORMATS:
+            prior = old_publication(s, plan, rendered, style)
             if row["action_hash"] == digest(prior):
                 rendered = prior
                 break

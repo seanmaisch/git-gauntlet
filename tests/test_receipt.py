@@ -145,6 +145,18 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected comment"):
             self.check(True)
 
+    def test_collapsed_disclosure_cannot_duplicate_an_expanded_review(self):
+        self.plan["payload"]["body"] += ("\n\nAI review with Git Gauntlet (Codex · Adaptive)"
+                                        "\n\n<details>\n<summary>2 reviewers</summary>\n\n"
+                                        "The Chief Reviewer, The Guardian\n\n</details>")
+        self.row["body"] += "\n\nAI review with Git Gauntlet (git-gauntlet) · Codex · Adaptive"
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            self.check(False)
+        with self.assertRaisesRegex(ValueError, "summary"):
+            self.check(True)
+        self.row["body"] = self.plan["payload"]["body"]
+        self.assertEqual(self.check(True), self.row["url"])
+
     def test_changed_disclosure_still_prevents_duplicate(self):
         self.plan["payload"]["body"] += "\n\nAI review with Git Gauntlet (git-gauntlet) · Codex · Adaptive"
         self.row["body"] += "\n\nAI review with Code Council (code-council) · Claude Code · Full Council"
