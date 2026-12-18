@@ -1,10 +1,18 @@
-# Git Gauntlet 2.5.2
+# Git Gauntlet 2.6.0
 
 *Independent reviews. Verified findings. Human decisions.*
 
 Git Gauntlet reviews GitHub pull requests privately in Codex or Claude Code. The Chief Reviewer assigns each specialist a fresh investigation, verifies the evidence and recommends whether to merge. Corrections, posting and pushing each have a separate human decision.
 
-## What changed in 2.5.2
+## What changed in 2.6.0
+
+Both review modes now separate **what can merge, what can enter staging and what can go live**. The Chief explains which step needs to wait, what would clear it and whether a smaller safeguard would let unrelated work continue. Follow-ups keep unchanged nonblocking items brief. The new behavior applies automatically with no new command or profile migration.
+
+For example, an editor may be unavailable during an index rebuild. If that happens throughout the workday, restore editing before production rollout. If the only known overlap took seconds in several years and retrying is safe, schedule the fix. Confidence that the code fails can be high in both cases.
+
+See [how priorities work](#how-priorities-work) and the [release judgment exercise](docs/benchmarking.md#release-judgment).
+
+### Also included from 2.5.2
 
 The release ZIP includes the [MIT License](LICENSE). Fresh installs and upgrades put the same `LICENSE` beside `SKILL.md` in Codex and Claude Code. The installer checks the license against the release manifest and protects local edits during updates. Your review settings, profiles and existing reviews stay in place.
 
@@ -43,11 +51,11 @@ Both platforms now schedule reviewers automatically. The Chief fills available s
 
 **Upgrading from an earlier Git Gauntlet 2.x release, Code Council 1.1.0 or independent-review 1.0.0?** Use [the upgrade command](#update-or-remove) to replace an existing managed installation. For a fresh install, choose one client or both.
 
-Download `git-gauntlet-2.5.2.zip` and `git-gauntlet-2.5.2.zip.sha256` from the **v2.5.2** GitHub release into the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
+Place `git-gauntlet-2.6.0.zip` and its matching `git-gauntlet-2.6.0.zip.sha256` in the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
 
 ```sh
-shasum -a 256 -c git-gauntlet-2.5.2.zip.sha256 && unzip git-gauntlet-2.5.2.zip
-cd git-gauntlet-2.5.2
+shasum -a 256 -c git-gauntlet-2.6.0.zip.sha256 && unzip git-gauntlet-2.6.0.zip
+cd git-gauntlet-2.6.0
 ```
 
 Stop if verification fails. On Linux you can use `sha256sum -c` in place of `shasum -a 256 -c`.
@@ -62,7 +70,7 @@ From the extracted directory or this package source folder run **one** command. 
 | Claude Code | `python3 -B install.py claude` | `~/.claude/skills/git-gauntlet` |
 | Both | `python3 -B install.py both` | Both locations above |
 
-Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.5.2. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
+Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.6.0. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
 
 ## Command guide
 
@@ -128,8 +136,16 @@ See the [scheduling procedure](shared/references/procedure.md#2-launch-the-revie
 1. **Guided setup** confirms your workspace, GitHub identities, approved organizations, lookback (five years by default), repository relationships and preferred depth. You can skip online suggestions. Confirm exact repositories, exclusions and paths before discovery. The Chief Reviewer investigates twelve areas, refreshes facts at the reviewed revisions and asks before adding projects or retaining lessons.
 2. **Reviewers** investigate the same pinned change independently. The Chief Reviewer announces each completion without revealing conclusions. If recovery fails, choose whether to retry, accept clearly identified gaps or stop.
 3. **Synthesis** begins after the completion notice. The Chief Reviewer checks conflicting claims, traces user impact and commissions additional challenges. Third-party reviews stay separate unless you request a comparison.
-4. **Merge recommendation** gives the merge decision and its reasons for each PR and the linked rollout. **What would change** gives a simple before-and-after example for each proposed fix. **Findings** include the [checked citations](shared/references/evidence.md), severity, confidence, suggested fixes, validation and remaining uncertainty. Up to three high-value human checks appear only when needed.
+4. **Merge recommendation** gives separate decisions for each PR and the linked rollout. It groups immediate corrections, rollout conditions, staging checks and nonblocking follow-ups. **What would change** gives a simple before-and-after example for each proposed fix. **Findings** include the [checked citations](shared/references/evidence.md), priority, impact, likelihood, confidence, urgency, suggested fixes, validation and remaining uncertainty. Up to three high-value human checks appear only when needed.
 5. **Your decision** determines what happens next. For your work, choose corrections, written feedback, deeper investigation or no action. For someone else's work, inspect the proposed feedback and posting plan. The helpers never publish or push. The Chief Reviewer must obtain permission for each specific action on each PR and recheck the revisions before acting.
+
+### How priorities work
+
+**Impact** describes what happens to someone when a problem occurs. **Likelihood** describes how often the full sequence is expected among affected people. **Confidence** describes the evidence behind the claim. **Urgency** says when to act. An unknown frequency stays unknown. Reviewers can recommend a focused check without inventing a rate.
+
+The Chief combines those judgments into P0 (critical, immediate), P1 (serious, near-term), P2 (planned correction) or P3 (low priority). No label automatically stops a release. The Skeptic independently challenges the defect and the need for delay. A rare event can still warrant a hold if it could cause lasting damage. A failure on every attempt for a small group deserves attention even when most users never see it.
+
+The [decision standard](shared/references/synthesis.md#release-judgment) applies in Adaptive, Full Gauntlet and follow-up reviews. Reviewers check whether a disabled feature really stays off across shared systems, workers and older clients. A follow-up rechecks the full change, preserves IDs and highlights material changes in exposure or harm. Deferred work alone does not call for another correction cycle. Human approval and verification requirements stay in place.
 
 ### Local control and offline setup
 

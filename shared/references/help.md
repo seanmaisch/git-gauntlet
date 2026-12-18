@@ -18,6 +18,8 @@ Try `git-gauntlet help review`, `git-gauntlet help profile`, `git-gauntlet help 
 
 Adaptive is the initial default. It checks requirements, correctness and regressions, adding specialists as needed. Full Gauntlet can take longer. For a follow-up supply the same linked URLs. Without a compatible verified run, start fresh.
 
+Both modes weigh impact, likelihood, confidence and urgency. The report distinguishes merge, staging and production decisions where relevant. It explains what must wait, what to test and what can follow later. Follow-ups keep unchanged nonblocking items brief.
+
 A review reads approved repositories, can refresh verified facts and saves a private review record. It leaves the PR untouched. Concurrency is automatic unless capped. Try `git-gauntlet full <PR URL> use at most 3 concurrent reviewers` for one review.
 
 ## Profile

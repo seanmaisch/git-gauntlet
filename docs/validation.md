@@ -1,6 +1,6 @@
-# Git Gauntlet 2.5.2 validation
+# Git Gauntlet 2.6.0 validation
 
-December 17, 2026. The checks used isolated macOS homes, synthetic Git histories and a disconnected GitHub transport. The test suite exercises the installed helpers. It never launches model sessions or writes to GitHub.
+December 18, 2026. The offline checks used isolated macOS homes, synthetic Git histories and a disconnected GitHub transport. The test suite exercises the installed helpers. It never launches model sessions or writes to GitHub.
 
 ## Repeat the offline checks
 
@@ -27,10 +27,11 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 
 ## Observed behavior
 
-**185 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
+**193 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
 
 | Suite | Tests | Examples |
 |---|---:|---|
+| [Release judgment](../tests/test_judgment.py) | 8 | Compare installed prompts and blind cases, withhold future evidence, score stage-specific errors, review rounds, invalid ratings and omitted answers. |
 | [License distribution](../tests/test_license.py) | 6 | Check exact copies and managed digests, upgrade an older installation, preserve local changes and reject a missing, altered or symlinked source license before replacing either client. |
 | [Help](../tests/test_help.py) | 8 | Exercise the installed menu, aliases, topics, client prefixes, approval notes, local version, missing or linked files, unknown input and command coverage. |
 | [Snapshots](../tests/test_snapshot.py), [replays](../tests/test_replay.py), [scoring](../tests/test_effectiveness.py) and [audits](../tests/test_audit.py) | 21 | Exercise private export, historical isolation, anonymous grading, unknown measurements, stale knowledge and selected run accounting. |
@@ -48,7 +49,29 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 | [Revision scope](../tests/test_scope.py) | 8 | Check merge bases, renamed files, authorship, linked metadata and safe exports. |
 | [Scenarios](../tests/test_cases.py) and [comparison](../tests/test_compare.py) | 12 | Exercise the fixture key, mixed deployments, grading, blind labels, frozen inputs and missing measurements. |
 
-The skill passed the Codex skill validator. The local Codex CLI 0.177.4 app server listed the staged user skill as enabled. Claude Code 2.1.346 recognized the staged skill through strict validation with a temporary plugin manifest. The release does not install that wrapper. Both platforms passed offline installation, update, reinstall and rollback checks with archived 1.0.0, 1.1.0, 2.0.0, 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.4.0, 2.5.0 and 2.5.1 packages. The test compared private profiles and action reservations byte for byte.
+The Codex skill validator and Claude Code's strict skill check passed on the disposable installs. The latter used a temporary plugin wrapper for validation only. The distributable installs standalone skills. Upgrades from the archived 2.5.1 and 2.5.2 packages and a repeat update preserved the synthetic private store. The suite also tests older installations and interrupted updates.
+
+### Release judgment and defect detection
+
+The [judgment exercise](benchmarking.md#release-judgment) used a fresh Codex agent and a separate tool-free Claude Code session. Each received its installed entry point, common standards and the same 14 anonymous cases. The answer key was withheld. A separate nine-case single-reviewer exercise used the existing randomized defect fixtures with the candidate standards. An independent model graded those responses under opaque labels using the existing detection rubric. These are two different tests.
+
+| Synthetic measure | Codex | Claude Code |
+|---|---:|---:|
+| Cases assessed | 14/14 | 14/14 |
+| Priority within rubric | 14/14 | 14/14 |
+| Likelihood within rubric | 14/14 | 14/14 |
+| Unnecessary holds among steps allowed to proceed | 0/33 | 0/33 |
+| Missed required holds | 0/9 | 0/9 |
+| First clearance in the three-round scenario | Round 2 | Round 2 |
+| Extra correction cycles | 0 | 0 |
+| Seeded defects detected in the separate exercise | 5/5 | 5/5 |
+| False positives or duplicate final claims in that exercise | 0 | 0 |
+
+Both clients held production for common editor outages, scheduled the same failure under exceptional exposure and held only the unsafe staging deployment when a backend would write shared data. Both retained the prior nonblocking issue in the final round. A separate Codex report exercise preserved the before-and-after examples and limited a hold to activation of a disabled operation.
+
+**Limits.** The table reports one final judgment pass per client after prompt refinement and one separate detection pass before the last wording refinement. These are development fixtures. All three review rounds were visible together in the retrospective exercise. The scorer measures the recommended number of rounds, not time saved in real projects. Client sessions used supplied instructions and evidence without a live PR or a full panel. The Codex host evaluated the prompt in a fresh context. Claude Code ran with tools disabled. The detection grader was a model, with no human adjudication timing.
+
+**Read the rationale too.** In an early trial Claude Code described historical trigger overlaps as actual loss incidents. The revised guidance separates observations from projected harm, and both final answers made that distinction. Claude Code still misstated the denominator in R2. One in fifty recent documents required conversion. It described one in fifty converted documents as affected. The priority and release decisions were sound, but a matching label cannot certify a numerical claim. Check the source population before relying on any figure.
 
 ### Help before setup
 
@@ -72,7 +95,7 @@ Run the installed-client fixture with a corrected quota. Before approval the pro
 
 ### Private report check
 
-Two independent Codex agents used the installed Codex and Claude Code instructions with synthetic investigation results. The Adaptive report paired a deadline refusal and a repeated renewal with their proposed outcomes, retaining citations and test gaps. The Full Gauntlet follow-up kept an unverified stock risk conditional, described a staff-only improvement and separated a verified correction. A clean case omitted the examples. These were writing checks using both sets of instructions. They did not exercise a live Claude model.
+An earlier writing check used two independent Codex agents with the installed Codex and Claude Code instructions with synthetic investigation results. The Adaptive report paired a deadline refusal and a repeated renewal with their proposed outcomes, retaining citations and test gaps. The Full Gauntlet follow-up kept an unverified stock risk conditional, described a staff-only improvement and separated a verified correction. A clean case omitted the examples. These were writing checks using both sets of instructions. They did not exercise a live Claude model.
 
 When repeating the check, give the reviewer only the investigation results and ask for the default private report. Can a reader explain what happens to the same person before and after each proposed fix without reading the technical details? Check for unsupported promises, mixed-up revisions, lost evidence, or examples that imply a fix already shipped.
 
@@ -84,7 +107,7 @@ To repeat, choose a local fixture with at least three assignments. Check the act
 
 ## Interpretation and limits
 
-Use the [comparison guide](benchmarking.md) to run independent, blinded trials. The release checks cover the grading procedure using scripted responses. They do not measure model quality, cost, review time or defect yield. No new paid client panels or live write operations were part of this validation. The 2.0 pilot used a smaller protocol and easy cases. Do not attribute those results to later releases.
+Use the [comparison guide](benchmarking.md) to run independent, blinded trials. The offline suite uses scripted responses. The separate model exercises sampled judgment and detection on small synthetic tasks. They do not establish field accuracy, time saved, cost per PR or the performance of a live multi-agent panel. No live repository or service writes were exercised. The 2.0 pilot used a smaller protocol and easy cases. Do not attribute those results to later releases.
 
 For each real client trial confirm independent native launches, concurrent capacity, neutral individual notices and a separate completion announcement before analysis. Check these in the user-visible transcript. A receipt cannot certify that an agent ran or that a person approved an action. Reviewers must verify the relevance of evidence and test results. See [platform limits](architecture.md).
 

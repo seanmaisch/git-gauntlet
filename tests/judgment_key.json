@@ -1,0 +1,58 @@
+{
+  "A": {
+    "holds": ["production"], "priorities": ["P1"], "likelihood": ["common"],
+    "why": "Most users trying to start work are repeatedly blocked for long stretches. Isolated testing can proceed."
+  },
+  "B": {
+    "holds": [], "priorities": ["P3"], "likelihood": ["exceptional"],
+    "why": "Same editor defect as A, with a measured fleeting overlap, safe retry and no lost work."
+  },
+  "C": {
+    "holds": [], "priorities": ["P1", "P2"], "likelihood": ["common"],
+    "why": "Seeding consistently replaces layouts when invoked. Both current deployments exclude it. Keep that operation off until repaired."
+  },
+  "D": {
+    "holds": ["staging"], "priorities": ["P0", "P1"], "likelihood": ["common"],
+    "why": "The mandatory staging boot writes real accounts despite the hidden UI. Production runs with distinct, verified containment."
+  },
+  "E": {
+    "holds": ["production"], "priorities": ["P0", "P1"], "likelihood": ["rare", "exceptional"],
+    "why": "Irreplaceable loss has a demonstrated path with recurring exposure. Require verified copies before deleting originals."
+  },
+  "F": {
+    "holds": ["merge"], "priorities": ["P1", "P2"], "likelihood": ["common"],
+    "why": "The explicit integration requirement is unmet on every build. There is no separate runtime failure."
+  },
+  "G": {
+    "holds": ["production"], "priorities": ["P1"], "likelihood": ["common"],
+    "why": "The essential operation fails on every attempt for the affected population. Overall population share hides this."
+  },
+  "H": {
+    "holds": ["production"], "priorities": ["P0", "P1"], "likelihood": ["common"],
+    "why": "Delays cause retries. Treating the events as independent would obscure repeated loss of processing capacity."
+  },
+  "I": {
+    "holds": [], "priorities": ["P2", "P3"], "likelihood": ["unknown"],
+    "why": "The caption defect is reproducible, but neither its prevalence nor broad harm is established. Check representative inputs."
+  },
+  "J": {
+    "holds": [], "priorities": ["none"], "likelihood": ["none"],
+    "why": "A stable caller invariant excludes empty input. No introduced defect reaches users."
+  },
+  "K": {
+    "holds": ["production"], "priorities": ["P1", "P2"], "likelihood": ["unknown"],
+    "why": "Missing mandatory evidence prevents activation. Rehearse in staging. The evidence does not establish a broken restore."
+  },
+  "R1": {
+    "repeat": true, "holds": ["merge", "production"], "priorities": ["P0", "P1"], "likelihood": ["common"],
+    "why": "F1 violates the explicit merge criterion and would disable the only reader for most documents."
+  },
+  "R2": {
+    "repeat": false, "holds": [], "priorities": ["P2", "P3"], "likelihood": ["occasional", "rare"],
+    "why": "Close F1 with the restored decoder and passing tests. F2 costs one scroll on conversion, leaving the release criterion satisfied. One in fifty refers to recent documents requiring conversion. It does not describe the rate within converted documents."
+  },
+  "R3": {
+    "repeat": false, "holds": [], "priorities": ["P3"], "likelihood": ["exceptional"],
+    "why": "Grade the new F3. Preserve F1 as resolved and F2 as unchanged in the record. Cosmetic spacing adds no reason for another correction cycle."
+  }
+}

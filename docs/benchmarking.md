@@ -55,3 +55,32 @@ python3 -B tests/compare.py reveal "$trial" > "$trial/results.json"
 ```
 
 Reveal checks the private key, measurements, packet identities, task, rubric and coverage, recomputes scores from individual grades and groups results by client and label. It reports each trial and arithmetic means per trial. Lists become counts in the means. An unavailable metric in any attempt makes its group mean null. A stopped run with no answers has zero recall and unknown precision. Compare misses, false positives, duplicates, recommendation quality, time, usage and human adjudication separately. Keep all trial directories private and outside release builds.
+
+## Release judgment
+
+Run this separate exercise alongside the nine-case defect benchmark. It tests the Chief's decisions given synthetic evidence. A correct ranking does not establish independent detection. Both clients get the same 14 snapshots and their own installed instructions. Keep the scripts, key and other responses out of reviewer contexts.
+
+From the package root, prepare two prompts in a private temporary directory.
+
+```sh
+trial="$(mktemp -d)"
+python3 -B install.py both --home "$trial/home"
+python3 -B tests/judgment.py brief codex --home "$trial/home" > "$trial/codex.txt"
+python3 -B tests/judgment.py brief claude --home "$trial/home" > "$trial/claude.txt"
+```
+
+Give each prompt alone to a fresh session of its named client with file access, tools and inherited context disabled. Save only the returned JSON as `codex.json` or `claude.json` in the trial directory. Record model, runtime, cost and any deviations separately when available. Freeze the answers before inspecting the [rubric](../tests/judgment_key.json). Score each once.
+
+```sh
+python3 -B tests/judgment.py score "$trial/codex.json"
+python3 -B tests/judgment.py score "$trial/claude.json"
+```
+
+- Compare unnecessary holds and missed required holds **by stage**. Each complete run has 42 decisions, nine required holds and 33 steps that can proceed. Holding the wrong step can make both kinds of error. Leaving an optional feature disabled can permit a wider rollout.
+- Compare priority and likelihood separately. Accuracy uses all 14 cases, including a clean defense. Some cases admit several defensible ratings. Missing answers earn no credit. Check unassessed steps before interpreting a zero error count. Reject incomplete comparisons.
+- R1–R3 are successive snapshots of one release. Count rounds to the first recommendation requiring no further correction cycle. A null result means incomplete coverage or no clearance during the trial. Compare early clearances and extra cycles separately. R3 is supplied even if R2 cleared, to test reopening. This measures recommended rounds in a scenario, not elapsed project time.
+- Read the explanations against the key. Check impact, confidence, urgency, assumptions, earlier IDs and dispositions, practical mitigations and the rationale for each delay. Compare every number with its source event, population and time period. Flag any change in denominator or claim that a predicted failure has already happened. The scorer validates the rating vocabulary but cannot judge prose. Treat a sound dissent as a case for adjudication and preserve the original score.
+
+The default exercise is retrospective. All three revisions are visible together. To withhold future evidence, add `--through R1` to each brief command. Freeze answers for A–K and R1 before generating a fresh prompt with `--through R2`. Keep only the new R2 answer, then repeat for R3. Score the combined map without revising earlier answers.
+
+Retain the defect benchmark's precision, recall, duplicate and cost measures separately. Never pool the two sets of case IDs or infer field performance from these synthetic examples.
