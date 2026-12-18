@@ -26,9 +26,12 @@ A review reads approved repositories, can refresh verified facts and saves a pri
 
 - `git-gauntlet setup` — Choose identities, history and repositories. **Saves a private profile after confirmation.**
 - `git-gauntlet profile` — Inspect workspace settings. **Read only. Changes require approval.**
+- `git-gauntlet profile context <owner/repo>` — Inspect local branch tips and pinned submodules of an approved project. **Read only.**
 - `git-gauntlet refresh profile <slug>` — Recheck facts in approved repositories. **Updates stored facts.**
 
 Start with `git-gauntlet setup`. You can skip online suggestions. Discovery needs your approval for each new repository. Use `git-gauntlet refresh profile workspace-slug` with the workspace you chose.
+
+Profile status includes project maturity where supported and next checks for discovery limitations. Context keeps alternate branches separate from the scanned revision. No branches are switched and no submodules are fetched.
 
 To change a saved preference ask “Restore automatic concurrency for this workspace.” Confirm before saving, forgetting information or resetting a profile. Both clients can share the same local profile.
 

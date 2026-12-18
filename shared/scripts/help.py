@@ -51,7 +51,7 @@ def render(client, args):
                 sections[key.casefold()] = section
     if topic in ("linked", "adaptive", "comprehensive"):
         topic = "review"
-    if topic == "refresh":
+    if topic in ("refresh", "context"):
         topic = "profile"
     if topic and topic not in sections:
         overview.insert(0, "Unknown help topic. Choose a command below. No action was taken.")

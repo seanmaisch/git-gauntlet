@@ -1,10 +1,18 @@
-# Git Gauntlet 2.6.0
+# Git Gauntlet 2.7.0
 
 *Independent reviews. Verified findings. Human decisions.*
 
 Git Gauntlet reviews GitHub pull requests privately in Codex or Claude Code. The Chief Reviewer assigns each specialist a fresh investigation, verifies the evidence and recommends whether to merge. Corrections, posting and pushing each have a separate human decision.
 
-## What changed in 2.6.0
+## What changed in 2.7.0
+
+Discovery now surfaces local branch tips and pinned submodule relationships. Inspect them with `$git-gauntlet profile context <owner/repo>` in Codex or `/git-gauntlet profile context <owner/repo>` in Claude Code. The command is read-only. A comparison keeps the primary revision intact and never opens another repository automatically.
+
+A default branch can contain a starter while another branch contains an experiment. The skill keeps those facts separate, checks who and what a document describes, and reports the smallest check that could close each evidence gap. Project maturity stays unknown until relevant evidence supports a more specific description. It cannot lower review coverage or override a release requirement.
+
+Both clients read existing workspaces. No migration or repeat setup is needed. Refresh an existing profile to apply the new [discovery checks](shared/references/discovery.md#interpret-the-evidence). Local branch metadata can be incomplete or stale. The scanner neither fetches refs nor verifies external settings.
+
+### Also included from 2.6.0
 
 Both review modes now separate **what can merge, what can enter staging and what can go live**. The Chief explains which step needs to wait, what would clear it and whether a smaller safeguard would let unrelated work continue. Follow-ups keep unchanged nonblocking items brief. The new behavior applies automatically with no new command or profile migration.
 
@@ -51,11 +59,11 @@ Both platforms now schedule reviewers automatically. The Chief fills available s
 
 **Upgrading from an earlier Git Gauntlet 2.x release, Code Council 1.1.0 or independent-review 1.0.0?** Use [the upgrade command](#update-or-remove) to replace an existing managed installation. For a fresh install, choose one client or both.
 
-Place `git-gauntlet-2.6.0.zip` and its matching `git-gauntlet-2.6.0.zip.sha256` in the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
+Place `git-gauntlet-2.7.0.zip` and its matching `git-gauntlet-2.7.0.zip.sha256` in the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
 
 ```sh
-shasum -a 256 -c git-gauntlet-2.6.0.zip.sha256 && unzip git-gauntlet-2.6.0.zip
-cd git-gauntlet-2.6.0
+shasum -a 256 -c git-gauntlet-2.7.0.zip.sha256 && unzip git-gauntlet-2.7.0.zip
+cd git-gauntlet-2.7.0
 ```
 
 Stop if verification fails. On Linux you can use `sha256sum -c` in place of `shasum -a 256 -c`.
@@ -70,7 +78,7 @@ From the extracted directory or this package source folder run **one** command. 
 | Claude Code | `python3 -B install.py claude` | `~/.claude/skills/git-gauntlet` |
 | Both | `python3 -B install.py both` | Both locations above |
 
-Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.6.0. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
+Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.7.0. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
 
 ## Command guide
 
@@ -83,6 +91,7 @@ Use these in chat. Replace angle brackets with your own values. Square brackets 
 | Check installed version | `$git-gauntlet version` | `/git-gauntlet version` |
 | Set up a workspace | `$git-gauntlet setup` | `/git-gauntlet setup` |
 | Inspect workspace settings | `$git-gauntlet profile` | `/git-gauntlet profile` |
+| Inspect branch and submodule evidence | `$git-gauntlet profile context <owner/repo>` | `/git-gauntlet profile context <owner/repo>` |
 | Refresh approved facts | `$git-gauntlet refresh profile <slug>` | `/git-gauntlet refresh profile <slug>` |
 | Review a PR | `$git-gauntlet <PR URL>` | `/git-gauntlet <PR URL>` |
 | Request Full Gauntlet | `$git-gauntlet full <PR URL>` | `/git-gauntlet full <PR URL>` |
@@ -195,6 +204,7 @@ Keep the original release ZIP. Finish or reconcile outstanding actions, close bo
 | No agents or no fresh context | Check client version, available slots, tool restrictions and [platform limits](docs/architecture.md). Use fresh non-forks. Never represent a single-agent pass as independent coverage. |
 | Only one or two reviewers start | Check the profile cap, any run override and actual free slots. A hidden capacity count allows one launch at a time, with overlap after each accepted launch. A busy or foreground-only client may have to wait. |
 | Private store denied | Check host file permissions and sandbox scope. Keep the root user-owned with mode 0700 and profile files 0600. Do not redirect data into the reviewed project. |
+| Unexpected branch, missing dependency or unknown maturity | Inspect profile context. Check local ref freshness, the exact revision and evidence sources. Keep unapproved dependencies outside scope. Follow the suggested next check for each limitation. |
 | Cannot pin, or discovery required | Check the GitHub CLI account, approved path, full history, current SHA and remaining areas. Obtain missing objects from an authorized upstream. Re-scan after branch or lookback changes. |
 | Missing build isolation | Use static evidence and disclose the unrun checks. Never supply live credentials to project code. |
 | Update refuses to replace files | Preserve edits or unknown files separately, move the old install aside and reinstall. Put preferences in the profile. |

@@ -52,6 +52,8 @@ def parser():
     approve.add_argument("--path", required=True)
     approve.add_argument("--relationship", default="standalone")
     add("status", "List scope and outstanding discovery areas")
+    add("context", "Inspect branch tips and pinned submodules without updating the profile",
+        True).add_argument("--compare", metavar="TIP_SHA", help="inspect a listed alternate tip separately")
     add("show", "Inspect evidence and lessons").add_argument("repo", nargs="?", type=store.key)
     add("scan", "Refresh Git metadata, inventory and outdated facts", True).add_argument("--rev", required=True)
     add("assess", "Record or replace factual observations from JSON stdin", True)
@@ -80,8 +82,10 @@ def perform(args):
         raise ValueError("invalid profile slug")
     if cmd == "identity":
         return {"login": scan.github("user")["login"]}
-    if cmd in ("suggest", "candidate", "candidate-pr", "status", "show"):
+    if cmd in ("suggest", "candidate", "candidate-pr", "status", "show", "context"):
         data = store.load(args.profile)
+        if cmd == "context":
+            return store.context(data, args.repo, args.compare)
         if cmd == "status":
             return store.status(data)
         if cmd == "show":

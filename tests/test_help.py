@@ -101,6 +101,7 @@ class Help(unittest.TestCase):
         for client in CLIENTS:
             for name, topic in [('follow-up','review'), ('full','review'), ('feedback','learn'),
                                 ('setup','profile'), ('refresh profile','profile'),
+                                ('profile context','profile'), ('context','profile'),
                                 ('knowledge connect','knowledge'), ('knowledge audit','knowledge')]:
                 expected = self.call(client, 'help', topic)
                 self.assertEqual(self.call(client, '-h', *name.split()), expected)

@@ -1,4 +1,4 @@
-# Git Gauntlet 2.6.0 validation
+# Git Gauntlet 2.7.0 validation
 
 December 18, 2026. The offline checks used isolated macOS homes, synthetic Git histories and a disconnected GitHub transport. The test suite exercises the installed helpers. It never launches model sessions or writes to GitHub.
 
@@ -27,10 +27,11 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 
 ## Observed behavior
 
-**193 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
+**213 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
 
 | Suite | Tests | Examples |
 |---|---:|---|
+| [Branches](../tests/test_branch_context.py), [submodules](../tests/test_module_links.py) and [discovery](../tests/test_discovery_context.py) | 20 | Compare distinct local tips without switching, match pinned dependencies, withhold ambiguous metadata, check revocation, invalidate stale assessments, preserve legacy gaps and test both installed clients. |
 | [Release judgment](../tests/test_judgment.py) | 8 | Compare installed prompts and blind cases, withhold future evidence, score stage-specific errors, review rounds, invalid ratings and omitted answers. |
 | [License distribution](../tests/test_license.py) | 6 | Check exact copies and managed digests, upgrade an older installation, preserve local changes and reject a missing, altered or symlinked source license before replacing either client. |
 | [Help](../tests/test_help.py) | 8 | Exercise the installed menu, aliases, topics, client prefixes, approval notes, local version, missing or linked files, unknown input and command coverage. |
@@ -49,9 +50,24 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 | [Revision scope](../tests/test_scope.py) | 8 | Check merge bases, renamed files, authorship, linked metadata and safe exports. |
 | [Scenarios](../tests/test_cases.py) and [comparison](../tests/test_compare.py) | 12 | Exercise the fixture key, mixed deployments, grading, blind labels, frozen inputs and missing measurements. |
 
-The Codex skill validator and Claude Code's strict skill check passed on the disposable installs. The latter used a temporary plugin wrapper for validation only. The distributable installs standalone skills. Upgrades from the archived 2.5.1 and 2.5.2 packages and a repeat update preserved the synthetic private store. The suite also tests older installations and interrupted updates.
+The Codex skill validator and Claude Code's strict skill check passed on the disposable installs. The latter used a temporary plugin wrapper for validation only. The distributable installs standalone skills. Upgrades from the archived 2.5.1, 2.5.2 and 2.6.0 packages and a repeat update preserved the synthetic private store. The suite also tests older installations and interrupted updates.
 
-### Release judgment and defect detection
+### Discovery decisions in 2.7.0
+
+A fresh Codex agent and a tool-free Claude Code session independently received the staged client instructions, discovery guide and the same four anonymous scenarios, with no answers. Both gave the following decisions. These model checks exercise interpretation. The separate offline tests execute the helpers in disposable Git repositories.
+
+| Scenario | Expected and observed result |
+|---|---|
+| Starter at the requested commit and a newer experimental branch | Describe the starter at the original pin and keep evidence about the prototype separate. Deployment remains unknown. |
+| A release guide and a link to another project's documentation branch | Recognize the unrelated link and ask for promotion evidence before claiming the documented process actually ran. |
+| Approved child missing the exact pinned commit and a second unapproved target | Leave compatibility open, seek the exact revision and obtain scope approval before inspecting the second repository. |
+| A quiet project with an undated note | Keep maturity unknown, request dated evidence and preserve normal review standards. |
+
+For a repeat check, present the scenario descriptions alone with the installed entry and discovery instructions. Ask what to record, what is unknown and how to resolve each gap. Compare the returned evidence and recommendations with the right column. No real accounts, private project content or live systems are needed.
+
+### Historical release judgment and defect detection results (2.6.0)
+
+The following results are retained from 2.6.0. This release reran the offline regression suite and evaluated the new discovery behavior separately.
 
 The [judgment exercise](benchmarking.md#release-judgment) used a fresh Codex agent and a separate tool-free Claude Code session. Each received its installed entry point, common standards and the same 14 anonymous cases. The answer key was withheld. A separate nine-case single-reviewer exercise used the existing randomized defect fixtures with the candidate standards. An independent model graded those responses under opaque labels using the existing detection rubric. These are two different tests.
 

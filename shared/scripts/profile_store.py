@@ -12,6 +12,8 @@ import secrets
 import stat
 import tempfile
 
+import branch_context
+import module_links
 from profile_scan import (HANDLE, SENSITIVE, SHA, checkout, coauthor, git, history,
                           inventory, matches, now, pinned, since)
 
@@ -20,6 +22,7 @@ AREAS = (
     "stack", "tooling", "integrations", "deployment", "access", "data",
     "telemetry", "tests", "conventions", "architecture", "history", "product",
 )
+MATURITY = ("scaffold", "prototype", "active", "production", "inactive", "unknown")
 SLUG = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 REPO = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_.-]{1,100}")
 
@@ -228,6 +231,36 @@ def check_commits(profile, path, rev, commits, personal, cutoff):
             raise ValueError("personal evidence must match a contribution identity or trailer")
 
 
+def context(profile, repo, compare=None):
+    """Compute fresh leads without persisting branch names or access decisions."""
+    entry = approved(profile, repo)
+    path = entry["path"]
+    if str(Path(path).resolve()) != path or checkout(path) != path:
+        raise ValueError("approved checkout changed")
+    rev = entry.get("scan", {}).get("rev")
+    if not rev:
+        raise ValueError("scan the intended revision first")
+    pinned(path, rev)
+    return discover(profile, repo, path, rev, compare)
+
+
+def discover(profile, repo, path, rev, compare=None):
+    branches = branch_context.discover(path, rev)
+    result = {"rev": rev, "branches": branches,
+              "submodules": module_links.discover(path, rev, key(repo), profile["repos"])}
+    if compare is not None:
+        leads = [branches["default"], *branches["candidates"]]
+        if compare == rev or not any(r and r["rev"] == compare for r in leads):
+            raise ValueError("choose a distinct current tip from context, then recheck its relevance")
+        other = inventory(path, pinned(path, compare))
+        result["comparison"] = {
+            "rev": compare, "languages": sorted(other["languages"]),
+            "marker_count": len(other["markers"]), "parser_gaps": other["parser_gaps"],
+            "submodules": module_links.discover(path, compare, key(repo), profile["repos"]),
+        }
+    return result
+
+
 def refresh(profile, repo, rev):
     entry = approved(profile, repo)
     path = entry["path"]
@@ -237,6 +270,11 @@ def refresh(profile, repo, rev):
     previous = entry.get("scan", {})
     current = {"rev": rev, **inventory(path, rev), **history(profile, path, rev),
                "scanned": now()}
+    # Compare pointers even when the mapping file is unchanged. Keep branch
+    # names, remote URLs and approval decisions out of durable inventory.
+    leads = discover(profile, repo, path, rev)
+    current["gitlinks"] = {link["path"]: link["commit"] for link in leads["submodules"]["links"]}
+    current["omitted_gitlinks"] = leads["submodules"]["omitted"]
     packages = {m for m, digest in current["markers"].items()
                 if previous.get("markers", {}).get(m) != digest}
     removed = set(previous.get("markers", {})) - set(current["markers"])
@@ -265,12 +303,17 @@ def refresh(profile, repo, rev):
         except ValueError:
             invalid = True
         if (invalid or changed is None or set(fact["paths"]).intersection(changed)
+                or (area == "architecture" and (".gitmodules" in changed
+                    or current["gitlinks"] != previous.get("gitlinks", {})
+                    or ((previous.get("omitted_gitlinks") or current["omitted_gitlinks"])
+                        and previous.get("rev") != rev)))
+                or (area == "product" and fact.get("maturity") and previous.get("rev") != rev)
                 or (area in ("stack", "tooling") and (old != new or packages or removed or other))
                 or (area == "history" and history_changed)):
             revisit.append(area)
             del entry["areas"][area]
     entry["scan"] = current
-    return {"rev": rev, "new_languages": sorted(new - old), "lost_languages": sorted(old - new),
+    return {"rev": rev, "context": leads, "new_languages": sorted(new - old), "lost_languages": sorted(old - new),
             "unclassified_new_extensions": sorted(other), "changed_manifests": sorted(packages),
             "removed_manifests": sorted(removed), "revisit": revisit, "remaining": missing(entry),
             "parser_gaps": current["parser_gaps"], "shallow": current["shallow"]}
@@ -287,7 +330,8 @@ def assess(profile, entry, payload):
     if not isinstance(areas, dict) or not areas or not set(areas).issubset(AREAS):
         raise ValueError("provide one or more known discovery areas")
     for area, item in areas.items():
-        if not isinstance(item, dict) or set(item) - {"status", "summary", "paths", "commits", "personal"}:
+        if not isinstance(item, dict) or set(item) - {
+                "status", "summary", "paths", "commits", "personal", "maturity", "next_check"}:
             raise ValueError("unexpected assessment fields")
         state = item.get("status")
         if state not in ("observed", "not-found", "limited"):
@@ -308,9 +352,21 @@ def assess(profile, entry, payload):
                 raise ValueError("personal work requires a cited contribution")
             personal = clean(personal)
         check_commits(profile, entry["path"], rev, commits, personal, since(profile["years"]))
-        entry["areas"][area] = {"status": state, "summary": clean(item.get("summary")),
-                                "paths": paths, "commits": commits, "personal": personal,
-                                "rev": rev, "checked": now()}
+        fact = {"status": state, "summary": clean(item.get("summary")),
+                "paths": paths, "commits": commits, "personal": personal,
+                "rev": rev, "checked": now()}
+        if "maturity" in item:
+            level = item["maturity"]
+            if area != "product" or level not in MATURITY:
+                raise ValueError("use a supported maturity only for product")
+            if level != "unknown" and (state == "not-found" or not (paths or commits)):
+                raise ValueError("support project maturity with pinned evidence")
+            fact["maturity"] = level
+        if "next_check" in item:
+            if state != "limited":
+                raise ValueError("next_check belongs to a limited area")
+            fact["next_check"] = clean(item["next_check"])
+        entry["areas"][area] = fact
 
 
 def status(profile):
@@ -322,6 +378,10 @@ def status(profile):
             "years": profile["years"], "repositories": {
                 repo: {"path": entry["path"], "relationship": entry["relationship"],
                        "rev": entry.get("scan", {}).get("rev"), "remaining": missing(entry),
+                       "maturity": entry["areas"].get("product", {}).get("maturity", "unknown"),
+                       "gaps": {n: {"reason": a["summary"], "rev": a.get("rev"),
+                                    "next_check": a.get("next_check")}
+                                for n, a in entry["areas"].items() if a["status"] == "limited"},
                        "limitations": [n for n, a in entry["areas"].items() if a["status"] == "limited"],
                        "lessons": list(entry["lessons"])}
                 for repo, entry in profile["repos"].items()}}

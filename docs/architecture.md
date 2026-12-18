@@ -1,12 +1,14 @@
 # Git Gauntlet design and capability boundaries
 
-Version 2.6.0 targets local Codex and Claude Code sessions. Sources were checked on December 15, 2026 and scheduling guidance on December 16. Check actual host features at runtime. CLI flags and limits can differ by release, plan, organization policy and client.
+Version 2.7.0 targets local Codex and Claude Code sessions. Sources were checked on December 15, 2026 and scheduling guidance on December 16. Check actual host features at runtime. CLI flags and limits can differ by release, plan, organization policy and client.
 
 ## What belongs where
 
 Both platforms can run the whole procedure independently. Each install contains its own platform entry and an identical copy of the common standards, role cards, Python helpers and [MIT License](../LICENSE). The installer verifies the license in the release manifest and records its digest with the managed files in each installation. The clients share a user-owned data root on the same machine. Neither platform needs the other installed. No persistent global custom agents, daemon, webhook, MCP server, online package registry or environment-wide configuration edits are needed.
 
 The common [assignment](../shared/references/assignment.md#assess-each-material-concern) requests four judgments per material concern. After independent investigation the Skeptic tests scope and mitigations without seeing proposed rankings. The Chief applies the [release standard](../shared/references/synthesis.md#release-judgment) to observations and rollout constraints. These judgments are part of the private assessment. No priority triggers an automatic release, approval or remote operation. Evidence packets, receipts and profile formats remain unchanged.
+
+[Discovery](../shared/references/discovery.md#interpret-the-evidence) reads local Git objects through the existing restricted helper. Branch hints and computed approval flags appear only in command output. The private scan retains sanitized gitlink paths and commit IDs. A comparison does not mutate that scan or import the alternate history. Maturity and suggested checks are optional assessment fields. Existing profiles with no classification display unknown. Previously saved limitations remain visible even without a suggested check. Profile status retains its list of limited areas and adds details under `gaps`.
 
 | Responsibility | Codex | Claude Code |
 |---|---|---|
