@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared/scripts"))
 import evidence
 import profile_store
 import review
+import roster
 import scope
 
 
@@ -72,7 +73,7 @@ class EvidenceTests(unittest.TestCase):
         self.run_data.update(id="b"*20, phase="checking", jobs={"examiner": {"state": "reported"}})
         self.pin = self.run_data["pins"][0]
         self.row = dict(repo=self.pin["repo"], number=1, tree="head", id="F9", path="lib.py",
-                        start=1, end=1, quote="observed-1", inline=True)
+                        start=1, end=1, quote="observed-1", inline=True, raised_by=["examiner"])
         self.packet = dict(revision=self.run_data["revision"], findings=[self.row], checks=[])
 
     def verify(self):
@@ -92,13 +93,50 @@ class EvidenceTests(unittest.TestCase):
         self.assertNotIn("observed-1", json.dumps(summary))
         self.assertNotIn("use(value)", json.dumps(summary))
         self.assertFalse(summary["findings"][0]["support"][0]["changed"])
-        comment = dict(line=1, side="RIGHT", path="lib.py")
+        comment = dict(line=1, side="RIGHT", path="lib.py", finding="F9")
         self.assertTrue(evidence.permits_inline(summary, self.pin, comment))
         self.row["inline"] = False
         self.assertFalse(evidence.permits_inline(self.verify(), self.pin, comment))
-        for diff in (dict(line=2), dict(side="LEFT"), dict(path="consumer.py")):
+        for diff in (dict(line=2), dict(line=True), dict(side="LEFT"), dict(path="consumer.py"),
+                     dict(finding="F10")):
             self.assertFalse(evidence.permits_inline(summary, self.pin, dict(comment, **diff)))
         self.assertFalse(evidence.permits_inline(summary, self.run_data["pins"][1], comment))
+
+    def test_inline_credit_requires_distinct_reporters_from_this_run(self):
+        del self.row["raised_by"]
+        with self.assertRaisesRegex(ValueError, "raised_by"):
+            self.verify()
+        self.run_data["jobs"].update(guardian={"state": "waived"}, detective={"state": "running"})
+        for roles in (None, "chief", [], [""], [{}], ["examiner", "examiner"], ["guardian"],
+                      ["chief", "detective"], ["unknown"], ["The Examiner"]):
+            self.row["raised_by"] = roles
+            with self.subTest(roles=roles), self.assertRaisesRegex(ValueError, "raised_by"):
+                self.verify()
+
+    def test_non_inline_credit_is_optional_but_checked_when_present(self):
+        self.row["inline"] = False
+        del self.row["raised_by"]
+        self.assertNotIn("raised_by", self.verify()["findings"][0])
+        self.row["raised_by"] = ["chief"]
+        self.assertEqual(self.verify()["findings"][0]["raised_by"], ["chief"])
+        self.row["raised_by"] = ["unreported"]
+        with self.assertRaisesRegex(ValueError, "raised_by"):
+            self.verify()
+
+    def test_same_line_findings_keep_separate_credits_and_specialists(self):
+        tech = roster.technology_id("Data export")
+        self.run_data["jobs"][tech] = {"state": "reported"}
+        self.packet["findings"].append(dict(self.row, id="F10", raised_by=[tech, "chief"]))
+        summary = self.verify()
+        self.packet["findings"][1]["raised_by"].clear()
+        comment = dict(line=1, side="RIGHT", path="lib.py")
+        self.assertIsNone(evidence.inline_finding(summary, self.pin, comment))
+        for key, expected in (("F9", ["examiner"]), ("F10", [tech, "chief"])):
+            item = evidence.inline_finding(summary, self.pin, dict(comment, finding=key))
+            self.assertEqual(evidence.raised_by(self.run_data, item), expected)
+        self.run_data["jobs"][tech]["state"] = "waived"
+        with self.assertRaisesRegex(ValueError, "raised_by"):
+            evidence.raised_by(self.run_data, summary["findings"][1])
 
     def test_stale_invented_or_misplaced_citations(self):
         for delta in (dict(repo="other/repo"), dict(number=2), dict(start=0),
@@ -118,7 +156,7 @@ class EvidenceTests(unittest.TestCase):
         self.row.update(path="deleted.py", tree="merge_base", quote="remove()")
         summary = self.verify()
         self.assertTrue(evidence.permits_inline(summary, self.pin,
-                                               dict(path="deleted.py", side="LEFT", line=1)))
+                                               dict(path="deleted.py", side="LEFT", line=1, finding="F9")))
         self.row.update(path="weird [x].py", tree="head", quote="new")
         self.assertTrue(self.verify()["findings"][0]["inline_eligible"])
 

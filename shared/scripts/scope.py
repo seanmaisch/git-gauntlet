@@ -15,6 +15,14 @@ LOGIN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]*")
 SHA = re.compile("[0-9a-f]{40}")
 
 
+def author_login(value):
+    """Retain the exact GitHub login or withhold the mention. Never repair an actor name."""
+    if (isinstance(value, str) and len(value) <= 39 and LOGIN.fullmatch(value)
+            and value[-1].isalnum() and "--" not in value and value.lower() != "ghost"):
+        return value
+    return None
+
+
 def _require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -80,7 +88,7 @@ class GitHub:
       repository(owner:$owner, name:$name) {
         nameWithOwner
         pullRequest(number:$n) {
-          number state title body author { login }
+          number state title body author { __typename login }
           baseRefName baseRefOid headRefName headRefOid headRepository { nameWithOwner }
           commits(first:100, after:$cursor) {
             totalCount pageInfo { hasNextPage endCursor }
@@ -129,10 +137,13 @@ class GitHub:
             fork = pr["headRepository"]
             viewer = data["viewer"]["login"].lower()
             _require(LOGIN.fullmatch(viewer), "Expected authenticated human GitHub viewer.")
+            actor = pr.get("author")
+            # A bot's GraphQL login can look like a different user's mention.
+            author = actor.get("login") if isinstance(actor, dict) and actor.get("__typename") == "User" else None
             meta = {
                 "provider": "github", "repo": repo, "number": number,
                 "url": f"https://github.com/{repo}/pull/{number}",
-                "viewer": viewer, "author": (pr["author"] or {}).get("login"),
+                "viewer": viewer, "author": author,
                 "base": pr["baseRefOid"], "head": pr["headRefOid"],
                 "base_ref": pr["baseRefName"], "head_ref": pr["headRefName"],
                 "head_repo": fork["nameWithOwner"].lower() if fork else None,
@@ -172,7 +183,8 @@ def _pin(repo, number, checkout, identities, provider):
     _require(meta["repo"] == repo and meta["number"] == number, "Unexpected scope.")
     merge_base, paths, commits = _compare(path, meta["base"], meta["head"])
     account = {meta["viewer"].lower(), *(i.lower() for i in identities)}
-    author = (meta.pop("author") or "").lower()
+    meta["author"] = author_login(meta.get("author"))
+    author = (meta["author"] or "").lower()
     matches = [(oid, index) for oid in commits.intersection(authors)
                for index, login in enumerate(authors[oid]) if login and login.lower() in account]
     unresolved = sum(not login for logins in authors.values() for login in logins)

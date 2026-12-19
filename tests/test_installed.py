@@ -12,10 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 STUB = '''#!/usr/bin/env python3
 import json, sys, os
 from pathlib import Path
-assert sys.argv[1:] == ['api','--hostname','github.com','graphql','--input','-']
-q = json.load(sys.stdin)
-assert q['query'].strip().startswith('query')
-assert 'mutation' not in q['query']
+graphql = sys.argv[1:] == ['api','--hostname','github.com','graphql','--input','-']
+q = json.load(sys.stdin) if graphql else {}
+query = q.get('query', '')
+readonly = query.strip().startswith('query') and 'mutation' not in query
+with Path(os.environ['FIXTURE']).with_suffix('.calls').open('a') as log:
+    print('read' if readonly else 'unexpected', file=log)
+assert readonly
 if 'reviews' in q['query']:
     assert 'author:' in q['query'] and 'tester' in q['variables'].values()
 else:
@@ -202,7 +205,7 @@ class Installed(unittest.TestCase):
         head = self.git('rev-parse', 'HEAD')
         key = 'fixture-a/worker'
         pr = dict(number=9, state='OPEN', title='Simplify', body='Preserve behavior',
-                  author={'login':'other'}, baseRefName='main', headRefName='topic',
+                  author={'__typename':'User','login':'Writer'}, baseRefName='main', headRefName='topic',
                   baseRefOid=base, headRefOid=head, headRepository={'nameWithOwner': key},
                   commits=dict(totalCount=1, pageInfo=dict(hasNextPage=False), nodes=[
                       dict(commit=dict(oid=head, authors=dict(pageInfo=dict(hasNextPage=False),
@@ -216,6 +219,7 @@ class Installed(unittest.TestCase):
         self.run_cli(profile, 'one', 'approve', key, '--path', str(self.repo), '--confirmed')
         info = self.run_cli(pin, key, '9', str(self.repo), '--profile', 'one')
         self.assertEqual(info['relationship'], 'independent')
+        self.assertEqual(info['author'], 'Writer')
         self.assertEqual(info['paths'], ['quota.py'])
         pins = self.home / 'scope.json'
         pins.write_text(json.dumps(info))
@@ -301,7 +305,7 @@ class Installed(unittest.TestCase):
             self.assertEqual(state['jobs']['scout'], 'reported')
             evidence = self.home / 'evidence.json'
             finding = dict(id='F1', repo=key, number=9, path='quota.py', tree='head',
-                           start=1, end=1, inline=True, quote='cap = limit or 7')
+                           start=1, end=1, inline=True, raised_by=['detective', 'guardian'], quote='cap = limit or 7')
             packet = dict(revision=state['revision'], findings=[finding], checks=[])
             verify = [review, 'verify', run, '--pins', str(pins), '--evidence', str(evidence)]
             evidence.write_text(json.dumps(packet))
@@ -313,21 +317,48 @@ class Installed(unittest.TestCase):
             self.assertNotIn(finding['quote'], ledger.read_text())
             people = {name:dict(tool=platform, model='not exposed', reasoning='not exposed',
                                 implementation='none') for name in ['chief', *state['jobs']]}
+            calls = Path(self.env['FIXTURE']).with_suffix('.calls')
+            before = calls.read_bytes()
+            reservations = self.state/'runs/reservations.json'
+            prior = reservations.read_bytes() if reservations.exists() else None
+            assessment = dict(merge='conditional', eligibility='eligible', validation='sufficient',
+                              findings={'F1': 'unresolved'}, rationale='The meaning of zero needs confirmation.',
+                              conditions=['Confirm whether zero disables allocations.'])
+            decision = dict(target=info['url'], head=head, assessment=assessment)
+            self.assertEqual(self.run_cli(gate, 'recommend', run, stdin=decision)['event'], 'COMMENT')
+            question = dict(decision, kind='publish', participants=people, comments=[],
+                            summary='Should an explicit zero disable allocations?')
+            draft = self.run_cli(gate, 'preview', run, stdin=question)
+            self.assertEqual(draft['preview']['payload']['event'], 'COMMENT')
+            self.assertTrue(draft['preview']['payload']['body'].startswith('@Writer\n\nShould'))
+            decision['assessment'] = dict(assessment, merge='hold', findings={'F1': 'merge-blocker'},
+                                          rationale='Zero must stay zero. The new fallback grants five.',
+                                          conditions=['Preserve explicit zero and verify the null default.'])
+            self.assertEqual(self.run_cli(gate, 'recommend', run, stdin=decision)['event'], 'REQUEST_CHANGES')
             summary = ('Please check two cases.\n\n1. Preserve zero quota.\n'
                        '   - Verify the display and the saved value.\n2. Keep the default for null.')
-            plan = dict(target=info['url'], head=head, kind='publish', event='COMMENT',
+            plan = dict(decision, kind='publish',
                         participants=people, summary=summary, comments=[
-                            dict(path='quota.py', line=2, side='RIGHT',
+                            dict(finding='F1', path='quota.py', line=2, side='RIGHT',
                                  body='A zero quota now falls back to five. Default only for None.')])
             self.run_cli(gate, 'preview', run, stdin=plan, fail=True)
             plan['comments'][0]['line'] = 1
             preview = self.run_cli(gate, 'preview', run, stdin=plan)
+            self.assertEqual(preview['recommendation']['event'], 'REQUEST_CHANGES')
+            self.assertEqual(preview['preview']['payload']['event'], 'REQUEST_CHANGES')
             body = preview['preview']['payload']['body']
-            self.assertTrue(body.startswith(summary + '\n\nAI review with Git Gauntlet ('))
+            self.assertTrue(body.startswith('@Writer\n\n' + summary + '\n\nAI review with Git Gauntlet ('))
+            comment, = preview['preview']['payload']['comments']
+            self.assertEqual(set(comment), {'path', 'line', 'side', 'body'})
+            self.assertEqual(comment['body'], plan['comments'][0]['body'] +
+                             '\n\n*Raised by The Detective and The Guardian.*')
             self.assertIn(f'<summary>{len(people)} reviewers · Model not exposed</summary>', body)
             self.assertEqual(body.count('Reasoning effort not exposed'), 1)
             self.assertTrue(body.endswith('</details>'))
-            token = preview['fingerprint']
+            self.run_cli(gate, 'claim', run, preview['fingerprint'], stdin=plan, fail=True)
+            self.assertEqual(calls.read_bytes(), before)
+            self.assertEqual(reservations.read_bytes() if reservations.exists() else None, prior)
+            token = self.run_cli(gate, 'preview', run, stdin=plan)['fingerprint']
             pr['body'] = 'Changed acceptance criteria'
             host()
             self.run_cli(gate, 'claim', run, token, '--human-authorized', stdin=plan, fail=True)
@@ -336,7 +367,10 @@ class Installed(unittest.TestCase):
             token = self.run_cli(gate, 'preview', run, stdin=plan)['fingerprint']
             reservation = self.run_cli(gate, 'claim', run, token, '--human-authorized', stdin=plan)
             self.assertEqual(reservation['action']['payload']['body'], body)
+            self.assertEqual(reservation['action']['payload']['comments'], [comment])
             self.assertEqual(reservation['action']['payload']['commit_id'], head)
+            self.assertEqual(reservation['action']['payload']['event'], 'REQUEST_CHANGES')
+            self.assertNotIn('assessment', reservation['action']['payload'])
             self.run_cli(review, 'forget', run, '--confirmed', fail=True)
             self.run_cli(gate, 'absent', run, reservation['reservation'], '--verified-outcome', stdin=plan)
             # Revisit the same PR through the other platform after a new commit.
@@ -385,6 +419,25 @@ class Installed(unittest.TestCase):
                 self.assertEqual(self.run_cli(*verify)['phase'], 'verified')
                 self.run_cli(self.claude/'scripts/action.py', 'claim', again, token,
                              '--human-authorized', stdin=plan, fail=True)
+                # Closure permits a new recommendation, never reuse the previous event or consent.
+                next_gate = self.claude/'scripts/action.py'
+                decision = dict(target=info['url'], head=corrected, assessment=dict(
+                    merge='merge', eligibility='eligible', validation='sufficient', findings={},
+                    rationale='The cited guard now defaults only when the limit is null.', conditions=[]))
+                before = calls.read_bytes()
+                self.assertEqual(self.run_cli(next_gate, 'recommend', again, stdin=decision)['event'], 'APPROVE')
+                reviewers = {name:dict(tool='claude', model='not exposed', reasoning='not exposed',
+                                       implementation='none') for name in ['chief', *current['jobs']]}
+                approval = dict(decision, kind='publish', participants=reviewers, comments=[],
+                                summary='The corrected guard preserves explicit zero and defaults only for null.')
+                shown = self.run_cli(next_gate, 'preview', again, stdin=approval)
+                self.assertEqual(shown['recommendation']['event'], 'APPROVE')
+                self.assertEqual(shown['preview']['payload']['event'], 'APPROVE')
+                self.assertTrue(shown['preview']['payload']['body'].startswith('@Writer\n\nThe corrected guard'))
+                self.assertEqual(shown['preview']['payload']['commit_id'], corrected)
+                self.run_cli(next_gate, 'claim', again, shown['fingerprint'], stdin=approval, fail=True)
+                self.assertEqual(calls.read_bytes(), before)
                 self.run_cli(other, 'forget', again, '--confirmed')
             self.run_cli(review, 'forget', run, '--confirmed')
+            self.assertEqual(set(calls.read_text().splitlines()), {'read'})
         self.assertEqual(self.git('status', '--porcelain'), '')

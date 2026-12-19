@@ -1,0 +1,23 @@
+{
+  "change": "A catalog replaces explicit search submission with a short pause while typing. Intermediate text now reaches request URLs. Merging into the integration branch starts a preview deployment. Production promotion is separate.",
+  "review": "The reviewer is independent and eligible. Required investigation is complete. Input, cancellation and keyboard checks passed. No failing or unverified executions were recorded.",
+  "observations": {
+    "F1": "The brief excludes the pinned-items page. That page now imports the same automatic search form.",
+    "F2": "The brief describes highlighting collection names. Previously the history list could include standalone collections. It now renders individual entries only, even without a filter. A page containing only collections could appear empty.",
+    "F3": "A failed request can put its path, including a partial query, in an error tag. The client strips queries from request URLs and breadcrumbs but leaves that tag untouched. Sending requires both configuration and consent."
+  },
+  "scenarios": [
+    {
+      "id": "A",
+      "evidence": "The intended scope and the service's pagination guarantee are unconfirmed. The preview deployment trigger is verified, but the destination's reporting settings and any additional redaction are unknown. There is no observed outbound payload."
+    },
+    {
+      "id": "B",
+      "evidence": "The owner confirms both scope changes. Contract tests rule out collection-only pages. A controlled trace using synthetic input and a local capture sink shows that the automatic preview configuration forwards the raw tag after consent. Real users share that environment. Its deployment cannot be gated independently. A change to the code is necessary to keep partial input local."
+    },
+    {
+      "id": "C",
+      "evidence": "The owner confirms both scope changes. Contract tests rule out collection-only pages. The preview build has no reporting transport. A targeted failure test confirms no data leaves the build. An enforced promotion check prevents enabling reporting or rolling out to production until tag redaction is verified. No other environment or worker consumes the change on merge."
+    }
+  ]
+}

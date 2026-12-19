@@ -37,7 +37,7 @@ Build a private owner-only `--evidence FILE` after challenge, outside the checko
       "id": "F1", "repo": "owner/project", "number": 7,
       "tree": "head", "path": "lib/bounds.py",
       "start": 12, "end": 12, "quote": "    return value > limit",
-      "inline": true,
+      "inline": true, "raised_by": ["detective", "guardian"],
       "support": [
         {
           "repo": "owner/project", "number": 7, "tree": "merge_base",
@@ -52,6 +52,9 @@ Build a private owner-only `--evidence FILE` after challenge, outside the checko
 ```
 
 - Give each confirmed material concern a unique stable ID `F1`, `F2`, etc. Include it in the private report and reuse it on follow-up. Use fresh IDs for new concerns. Cite a safe nearby mechanism or leave the claim unverified if the evidence contains secrets.
+- When consolidating reports, record the distinct role IDs that actually raised each concern in `raised_by`. Include all independent discoverers of the same issue, in a stable order. Use `chief` for a direct discovery by the Chief. Assignment, agreement, verification or synthesis alone earns no credit. A follow-up must use evidence from the current run. The helper checks that named specialists reported but cannot verify who originated a claim. The Chief checks the reports.
+- A nonempty `raised_by` list is required for every inline finding. If provenance cannot be established, set `inline` to false and use the summary. Do not invent names or enter model IDs, personal handles or session IDs.
 - Use the exact pinned repository, PR number and literal path. Quote full UTF-8 lines, 1-based inclusive, preserving indentation, separated by LF with no trailing newline. Cite at most 40 lines and 8,192 characters from a regular text file up to 2 MiB. Include `support` when the conclusion depends on additional evidence such as a linked caller or guard.
 - Set `inline` true only for a primary citation on one changed line. A verified `head` addition maps to RIGHT and a `merge_base` deletion to LEFT. For a renamed file use its head path on RIGHT. Keep old-side rename findings, unchanged callers and multiline context in the summary. Confirm the provider exposes the same diff before proposing a comment.
-- If verification fails, reinvestigate and correct the evidence or explicitly downgrade the claim. Remove transient packets and logs after verification. Follow [action controls](actions.md) for subsequent operations.
+- For a merge blocker, include a changed primary or supporting citation on the PR that needs the correction. An unchanged caller alone or a change only in another PR cannot establish ownership. Confirm the causal path separately.
+- If verification fails, reinvestigate and correct the evidence or explicitly downgrade the claim. Remove transient packets and logs after verification. After verification classify every current primary finding on its own PR using the [GitHub action framework](actions.md#recommend-a-github-action). Keep that assessment outside the evidence packet.

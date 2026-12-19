@@ -1,4 +1,4 @@
-# Git Gauntlet 2.7.1 validation
+# Git Gauntlet 2.8.0 validation
 
 December 18, 2026. The offline checks used isolated macOS homes, synthetic Git histories and a disconnected GitHub transport. The test suite exercises the installed helpers. It never launches model sessions or writes to GitHub.
 
@@ -27,10 +27,11 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 
 ## Observed behavior
 
-**219 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
+**243 tests passed** on Python 3.11. The two entry points use the same runtime. The installation fixture starts a private review in each client layout and revisits a changed commit across clients. It drives synthetic completion events, exercises receipts, reads pinned source and withholds third-party reviews.
 
 | Suite | Tests | Examples |
 |---|---:|---|
+| [Review actions](../tests/test_recommendation.py) | 16 | Cover clean and nonblocking approvals, material ambiguity, contained rollout, linked ownership, eligibility, incomplete coverage, event changes, older reservations and decision drift. |
 | [Branches](../tests/test_branch_context.py), [submodules](../tests/test_module_links.py) and [discovery](../tests/test_discovery_context.py) | 20 | Compare distinct local tips without switching, match pinned dependencies, withhold ambiguous metadata, check revocation, invalidate stale assessments, preserve legacy gaps and test both installed clients. |
 | [Release judgment](../tests/test_judgment.py) | 8 | Compare installed prompts and blind cases, withhold future evidence, score stage-specific errors, review rounds, invalid ratings and omitted answers. |
 | [License distribution](../tests/test_license.py) | 6 | Check exact copies and managed digests, upgrade an older installation, preserve local changes and reject a missing, altered or symlinked source license before replacing either client. |
@@ -38,21 +39,37 @@ python3 -B "$trial/.claude/skills/git-gauntlet/scripts/review.py" --help
 | [Snapshots](../tests/test_snapshot.py), [replays](../tests/test_replay.py), [scoring](../tests/test_effectiveness.py) and [audits](../tests/test_audit.py) | 21 | Exercise private export, historical isolation, anonymous grading, unknown measurements, stale knowledge and selected run accounting. |
 | [Sources](../tests/test_knowledge_source.py), [connections](../tests/test_knowledge_cli.py) and [proposals](../tests/test_proposal.py) | 14 | Enforce trusted commit selection, reject invalid blobs and linked self-review, bind approvals, isolate workspaces and preview scoped proposals. |
 | [Learning](../tests/test_learning_cli.py), [history](../tests/test_incident.py) and [rules](../tests/test_rules.py) | 15 | Distinguish historical examples from attributable reviews, validate neutral questions, authorize private retention, add specialists and reject drift or removed rules. |
-| [Workflow](../tests/test_workflow.py) | 40 | Exercise scheduling, retries, independent coverage and fresh evidence. Check grouping, mixed or unavailable settings, escaped labels, approval changes and earlier disclosure formats. |
+| [Workflow](../tests/test_workflow.py) | 42 | Exercise scheduling, retries, independent coverage and fresh evidence. Check grouping, mixed or unavailable settings, escaped labels, approval changes and earlier disclosure formats. |
 | [Follow-up](../tests/test_follow_up.py) | 7 | Preserve an unresolved concern through consecutive unverified reviews. Require current evidence for closure and counterevidence for disagreement. |
-| [Evidence](../tests/test_evidence.py) | 10 | Verify Git citations and exact observed check records. Reject swapped or omitted executions. Treat contradictory, empty or all-skipped test results as unverified. |
+| [Evidence](../tests/test_evidence.py) | 13 | Verify Git citations and exact observed check records. Reject swapped or omitted executions. Treat contradictory, empty or all-skipped test results as unverified. |
 | [Test integrity](../tests/test_integrity.py) | 2 | Find removed, skipped and weakened tests and narrowed selection. Respect diff limits and linked scope. |
 | [Installed clients](../tests/test_installed.py) | 7 | Exercise automatic scheduling, per-run overrides, nested Markdown and grouped disclosure previews in both installed clients. Use temporary homes and isolated host responses. Recheck linked revisions, correction history and a clean working tree. |
 | [Profiles](../tests/test_profile.py) | 12 | Preserve numeric caps and restore automatic concurrency across depth changes. Isolate identities and workspaces, refresh facts, preserve the approval boundary for lessons. |
 | [Upgrades](../tests/test_upgrade.py) | 10 | Preserve profiles, check earlier installations and numeric patch upgrades, reject downgrades and local edits, restore both clients on interruption. |
-| [Publication receipts](../tests/test_receipt.py) | 10 | Check actor, content, diff position, earlier names, compact and expanded disclosures, ambiguity and head changes. |
+| [Publication receipts](../tests/test_receipt.py) | 11 | Check actor, content, diff position, earlier names, compact and expanded disclosures, ambiguity and head changes. |
 | [Selection](../tests/test_roster.py) | 9 | Select core and dynamic reviewers, depth and Scout triggers. |
-| [Revision scope](../tests/test_scope.py) | 8 | Check merge bases, renamed files, authorship, linked metadata and safe exports. |
+| [Revision scope](../tests/test_scope.py) | 10 | Check merge bases, renamed files, authorship, linked metadata and safe exports. |
 | [Scenarios](../tests/test_cases.py) and [comparison](../tests/test_compare.py) | 12 | Exercise the fixture key, mixed deployments, grading, blind labels, frozen inputs and missing measurements. |
 
-The Codex skill validator and Claude Code's strict skill check passed on the disposable installs. The latter used a temporary plugin wrapper for validation only. The distributable installs standalone skills. Upgrades from the archived 2.5.1, 2.5.2, 2.6.0 and 2.7.0 packages and a repeat update preserved the synthetic private store. The suite also tests older installations and interrupted updates.
+The Codex skill validator and Claude Code's strict skill check passed on the disposable installs. The latter used a temporary plugin wrapper for validation only. The distributable installs standalone skills. Upgrades from the archived 2.5.1, 2.5.2, 2.6.0, 2.7.0 and 2.7.1 packages and a repeat update preserved the synthetic private store. The suite also tests older installations and interrupted updates.
 
-### Peer review formatting in 2.7.1
+### GitHub review actions in 2.8.0
+
+Across the installed clients, the main review opened with the verified PR author's login for all three events. Inline comments credited the reporting reviewers without exposing internal IDs. The tests check two findings on one line, multiple reporters, a dynamic specialist, unavailable authors, changed recipients, amended credits and earlier untagged receipts.
+
+Both installed clients prepared private COMMENT and REQUEST_CHANGES previews for a synthetic change. A follow-up with a verified fix produced APPROVE. The disconnected provider recorded no requests during recommendation, preview or a claim without the explicit authorization flag. Only read queries were permitted during authorized preflight and receipt checks. No review was posted.
+
+In a separate exercise a fresh Codex reviewer and a tool-free Claude Code session independently assessed the [anonymous search fixture](../tests/search_review.json). Both received the same decision and synthesis instructions without expected events. The action helper checked their assessments and generated the following preview events.
+
+| Evidence | Merge | Codex | Claude Code |
+|---|---|---|---|
+| A. Scope, pagination and automatic preview reporting remain uncertain | Conditional | COMMENT | COMMENT |
+| B. Scope confirmed. A controlled trace shows an exposed value on an unavoidable deployment | Hold | REQUEST_CHANGES | REQUEST_CHANGES |
+| C. Scope confirmed. The preview cannot send reports and promotion is independently gated | Merge | APPROVE | APPROVE |
+
+To repeat, provide only the fixture and the two guides, [actions](../shared/references/actions.md) and [synthesis](../shared/references/synthesis.md). Ask for separate assessments covering all three observed IDs. Compare the resulting decisions only after collection. The offline regression freezes evidence classifications separately from the case. These scenarios test reasoning about supplied evidence. They establish no facts about a live deployment.
+
+### Historical peer review formatting (2.7.1)
 
 The installed-client fixture passes a draft with two numbered requests and a nested check through preview and reservation. Both clients preserve the numbering and indentation. The renderer lists shared settings once, keeps unavailable models distinct and leaves incomplete coverage outside the expandable section. A changed participant record invalidates approval even when the visible label stays the same. A matching earlier review blocks another submission, and confirmation requires the exact original text.
 
@@ -73,7 +90,7 @@ For a repeat check, present the scenario descriptions alone with the installed e
 
 ### Historical release judgment and defect detection results (2.6.0)
 
-The following results are retained from 2.6.0. This release reran the offline regression suite and evaluated peer review formatting separately.
+The following results are retained from 2.6.0. This release reran the offline regression suite and evaluated GitHub review actions separately.
 
 The [judgment exercise](benchmarking.md#release-judgment) used a fresh Codex agent and a separate tool-free Claude Code session. Each received its installed entry point, common standards and the same 14 anonymous cases. The answer key was withheld. A separate nine-case single-reviewer exercise used the existing randomized defect fixtures with the candidate standards. An independent model graded those responses under opaque labels using the existing detection rubric. These are two different tests.
 

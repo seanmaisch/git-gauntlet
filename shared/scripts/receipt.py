@@ -75,9 +75,13 @@ def _inline(pin, review_id, expected, moved=False):
 
 
 def _summary(body):
-    # Compare the feedback independently of branding, mode or agent settings.
+    # Compare feedback across tagged and earlier untagged reviews. The final
+    # receipt still requires byte-for-byte equality, including the recipient.
     for marker in ("AI review with Git Gauntlet (", "AI review with Code Council (", "AI review with independent-review ("):
         body = body.rsplit("\n\n" + marker, 1)[0]
+    opening, separator, rest = body.partition("\n\n")
+    if separator and opening.startswith("@") and scope.author_login(opening[1:]):
+        body = rest
     return body.split()
 
 

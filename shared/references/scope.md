@@ -20,6 +20,8 @@ The second command emits only title and body when the pins still match. Extract 
 
 ## Attribute each change
 
+The private pin retains the PR creator's verified GitHub user login in `author` for the main review mention. Preserve its spelling. A missing, deleted or unsupported actor has no safe mention. Never infer a replacement. Recheck the pin before publication. A changed login requires a fresh review scope, preview and authorization.
+
 The [GitHub authors list](https://docs.github.com/en/graphql/reference/commits) includes the primary author and recognized coauthors. The [Git actor account mapping](https://docs.github.com/en/graphql/reference/git) uses the commit address. Compare those logins to the verified viewer and user-confirmed aliases. Keep only matching commit IDs. Neither permissions, participation in a discussion, a committer field, code ownership nor an unrelated contribution demonstrates authorship here.
 
 - `author` means the PR creator matched an identity.

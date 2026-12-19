@@ -27,7 +27,17 @@ Assign **one overall priority** after weighing these factors. P0 calls for immed
 
 ## Merge recommendation
 
-Use this heading first in the private report. Lead with what can proceed now and the most important reason in everyday words. For each PR give **merge**, **merge after specified checks**, **hold** or **insufficient coverage**. Give separate staging and production rollout decisions where applicable, naming conditions, linked order and any feature that stays off. Identify coupled steps explicitly. Missing essential evidence precludes an unconditional merge recommendation.
+Start the private report with this decision block for **each PR**, identifying the target and reviewed revision. Use the [GitHub action framework](actions.md#recommend-a-github-action). The Chief owns both judgments.
+
+**Merge recommendation** — Choose **merge**, **merge after specified checks**, **hold** or **insufficient coverage**. Say what can proceed now in everyday words.
+
+**Recommended GitHub action** — Give exactly one event, `APPROVE`, `REQUEST_CHANGES` or `COMMENT`.
+
+**Rationale** — Connect the decisive evidence and remaining exposure to the merge decision and event. Explain any restriction on formal review. When evidence is inconclusive, identify the answer, safeguard or test result that would change the decision.
+
+**Required to earn approval** — When applicable, number only the necessary corrections, clarifications and checks. Keep optional suggestions separate. If the only barrier is independence or eligibility, identify who can review instead of inventing work for the author.
+
+Give separate staging and production rollout decisions where applicable, naming conditions, linked order and any feature that stays off. Identify coupled steps explicitly. A verified rollout gate may let a safe PR merge now. A pending essential pre-merge check precludes unconditional approval. If a code correction is necessary to merge, say **hold** and name the verified finding. Missing essential evidence precludes an unconditional merge recommendation.
 
 Then list only relevant groups in this order, using IDs and short actions. Put each issue in its most useful group once. When a response or follow-up raises several distinct requests or questions, number them in Markdown and indent supporting details and conditional questions under the relevant item. Preserve finding IDs across reviews, even when list positions change.
 
@@ -56,6 +66,8 @@ Use the example only as a writing guide. Include only outcomes supported by the 
 ## Findings
 
 Use this heading for the prioritized evidence.
+
+Preserve the reporting role IDs for each surviving finding as you merge duplicates. Distinguish reviewers who independently raised the issue from those who only verified it. Carry the former into [inline attribution](evidence.md#final-packet).
 
 - Separate confirmed defects and regressions, credible risks requiring verification, unmet requirements, concrete harmful outcomes, meaningful improvements, architecture, relevant prior debt and open questions. Omit empty sections. Keep user consequences with the associated cause. Avoid repeating one issue under several headings.
 - For each material concern supply an imperative title, PR, symbol and narrow line range, trigger, technical trace from merge base to reviewed head, consequence, evidence and contrary evidence, fix owner, smallest resolution and regression check. Mark which evidence would change the conclusion. Include meaningful disagreements and rejected false positives when informative.

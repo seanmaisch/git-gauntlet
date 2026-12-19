@@ -25,7 +25,7 @@ import review
 
 def pin(repo, head, number, relationship):
     return dict(provider="github", state="OPEN", repo=repo, number=number,
-                url=f"https://github.com/{repo}/pull/{number}", viewer="tester",
+                url=f"https://github.com/{repo}/pull/{number}", viewer="tester", author=f"Writer-{number}",
                 attribution={"pr_author_resolved": True, "commit_set_complete": True,
                              "unresolved_author_slots": 0, "authored": [],
                              "coauthored": [head] if relationship == "contributor" else []},
@@ -103,9 +103,11 @@ class WorkflowTests(unittest.TestCase):
         actors = {"chief", *s["jobs"]}
         participants = {r: dict(tool=s["platform"], model="not exposed",
                                 reasoning="not exposed", implementation="unknown") for r in actors}
+        assessment = dict(merge="merge", validation="sufficient", eligibility="eligible",
+                          findings={}, conditions=[], rationale="Both client versions accept the new key.")
         return dict(kind="publish", target=p["url"], head=p["head"], event="COMMENT",
                     summary="Handle the legacy response before the producer rolls out.",
-                    comments=[],
+                    comments=[], assessment=assessment,
                     participants=participants)
 
     def correction(self, index=0):
@@ -575,15 +577,21 @@ class WorkflowTests(unittest.TestCase):
     def test_disclosure_and_diff_boundaries(self):
         s = self.complete(self.start_run())
         plan = self.feedback(s)
-        plan["comments"] = [dict(path="src/handler.py", line=12, side="RIGHT", body="Accept either key.")]
+        plan["comments"] = [dict(finding="F1", path="src/handler.py", line=12, side="RIGHT", body="Accept either key.")]
         with self.assertRaises(ValueError):
             action.preview(s, plan)
         # Stub the checked source coordinate here. Evidence tests exercise real Git blobs.
-        s["evidence"]["findings"].append(dict(repo=self.pins[1]["repo"], number=9, path="src/handler.py",
-                                              tree="head", start=12, end=12, inline=True, inline_eligible=True))
+        plan["assessment"]["findings"] = {"F1": "nonblocking"}
+        s["evidence"]["findings"].append(dict(id="F1", repo=self.pins[1]["repo"], number=9, path="src/handler.py",
+                                              tree="head", start=12, end=12, inline=True, inline_eligible=True,
+                                              raised_by=["detective", "guardian"]))
         rendered = action.preview(s, plan)["preview"]
         self.assertEqual(rendered["payload"]["commit_id"], self.pins[1]["head"])
         body = rendered["payload"]["body"]
+        self.assertTrue(body.startswith("@Writer-9\n\n"))
+        self.assertEqual(rendered["payload"]["comments"], [
+            dict(path="src/handler.py", line=12, side="RIGHT",
+                 body="Accept either key.\n\n*Raised by The Detective and The Guardian.*")])
         self.assertIn("not exposed", body)
         self.assertIn("AI review with Git Gauntlet (Codex · Adaptive)", body)
         self.assertIn("The Chief Reviewer", body)
@@ -601,7 +609,7 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 action.preview(s, bad)
         comment = plan["comments"][0]
-        for changes in ({"path": "other.py"}, {"line": 0}, {"line": True}, {"line": 11},
+        for changes in ({"finding": "F2"}, {"path": "other.py"}, {"line": 0}, {"line": True}, {"line": 11},
                         {"side": "LEFT"}, {"side": "other"}):
             with self.assertRaises(ValueError):
                 action.preview(s, dict(plan, comments=[dict(comment, **changes)]))
@@ -609,6 +617,57 @@ class WorkflowTests(unittest.TestCase):
             action.preview(s, dict(plan, comments=[comment, comment]))
         with self.assertRaises(ValueError):
             action.preview(s, dict(self.feedback(s, 0), event="REQUEST_CHANGES"))
+
+    def test_only_the_pinned_author_can_open_each_review(self):
+        s = self.complete(self.start_run())
+        for i, author in enumerate(("Writer-7", "Writer-9")):
+            plan = self.feedback(s, i)
+            body = action.preview(s, plan)["preview"]["payload"]["body"]
+            self.assertTrue(body.startswith(f"@{author}\n\n" + plan["summary"]))
+            self.assertEqual(body.count("@"), 1)
+            for tag in (author, "tester", "wrong-owner"):
+                with self.assertRaises(ValueError):
+                    action.preview(s, dict(plan, summary=f"@{tag} Wrong recipient"))
+        for author in (None, "deleted[bot]", "other\n@extra"):
+            self.pins[1]["author"] = author
+            s = self.complete(self.start_run())
+            draft = action.preview(s, self.feedback(s))
+            self.assertIsNone(draft["fingerprint"])
+            self.assertEqual(draft["recommendation"]["allowed_events"], [])
+            self.assertNotIn("@", draft["preview"]["payload"]["body"])
+
+    def test_inline_credit_matches_the_finding_and_cannot_change_after_preview(self):
+        s = self.complete(self.start_run(technologies=["Task queue"]))
+        tech, = s["plan"]["technologies"]
+        plan = self.feedback(s)
+        plan["assessment"]["findings"] = dict(F1="nonblocking", F2="nonblocking")
+        for key, roles in (("F1", ["chief"]), ("F2", [tech, "guardian"])):
+            s["evidence"]["findings"].append(dict(id=key, repo=self.pins[1]["repo"], number=9,
+                path="src/handler.py", tree="head", start=12, end=12, inline=True, inline_eligible=True,
+                raised_by=roles))
+            plan["comments"].append(dict(finding=key, path="src/handler.py", line=12, side="RIGHT",
+                                         body="Check " + key))
+        draft = action.preview(s, plan)
+        comments = draft["preview"]["payload"]["comments"]
+        self.assertEqual(comments[0]["body"], "Check F1\n\n*Raised by The Chief Reviewer.*")
+        self.assertEqual(comments[1]["body"], "Check F2\n\n*Raised by Task queue specialist and The Guardian.*")
+        self.assertNotIn(tech, repr(comments))
+        repeated = deepcopy(plan)
+        repeated["comments"][1]["body"] = repeated["comments"][0]["body"]
+        with self.assertRaisesRegex(ValueError, "Duplicate inline comment"):
+            action.preview(s, repeated)
+        for replacement in ({"raised_by": ["chief"]}, {"finding": "F3"}):
+            edited = deepcopy(plan)
+            edited["comments"][1].update(replacement)
+            with self.assertRaises(ValueError):
+                action.preview(s, edited)
+        s["evidence"]["findings"][1]["raised_by"] = ["detective"]
+        with self.assertRaises(ValueError):
+            self.claim(s, plan, draft["fingerprint"])
+        self.assertFalse(self.rows)
+        del s["evidence"]["findings"][1]["raised_by"]
+        with self.assertRaises(ValueError):
+            action.preview(s, plan)
 
     def test_grouped_disclosure_keeps_unknown_models_separate(self):
         s = self.complete(self.start_run(technologies=["Cache invalidation"]))
@@ -725,9 +784,11 @@ class WorkflowTests(unittest.TestCase):
         plan = self.correction()
         nonce = "old-preview"
         s["drafts"][plan["target"]] = nonce
-        prior = review.digest([s["id"], s["revision"], action.render(s, plan), nonce])
-        with self.assertRaises(ValueError):
-            self.claim(s, plan, prior)
+        review.save(review.preview_path(plan["target"]), review.digest(nonce))
+        fields = [s["id"], s["revision"], action.render(s, plan), nonce]
+        for old in (fields, ["git-gauntlet", *fields]):
+            with self.assertRaises(ValueError):
+                self.claim(s, plan, review.digest(old))
         self.assertFalse(self.rows)
 
     def test_human_flag_required_before_real_provider_or_reservation(self):
@@ -782,7 +843,7 @@ class WorkflowTests(unittest.TestCase):
         approval = action.preview(s, plan)["fingerprint"]
         for key, value in (("base", "c"*40), ("head", "d"*40), ("head_ref", "other"),
                            ("state", "CLOSED"), ("requirements_sha256", "f"*64),
-                           ("viewer", "other"), ("relationship", "author")):
+                           ("viewer", "other"), ("author", "different"), ("relationship", "author")):
             changed = deepcopy(self.pins)
             changed[0][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):

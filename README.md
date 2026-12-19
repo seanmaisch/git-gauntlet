@@ -1,10 +1,16 @@
-# Git Gauntlet 2.7.1
+# Git Gauntlet 2.8.0
 
 *Independent reviews. Verified findings. Human decisions.*
 
 Git Gauntlet reviews GitHub pull requests privately in Codex or Claude Code. The Chief Reviewer assigns each specialist a fresh investigation, verifies the evidence and recommends whether to merge. Corrections, posting and pushing each have a separate human decision.
 
-## What changed in 2.7.1
+## What changed in 2.8.0
+
+For each PR the Chief now pairs the merge recommendation with **APPROVE**, **REQUEST_CHANGES** or **COMMENT**, explains why and lists any conditions for approval. A private draft uses the recommended event. No review is sent until you authorize the exact preview for that PR.
+
+See [how GitHub actions are chosen](#recommended-github-action), the [changelog](CHANGELOG.md) and [validation results](docs/validation.md). The update works with existing profiles. Preview any unpublished draft again before authorizing it.
+
+### Also included from 2.7.1
 
 [Peer review comments](#peer-review-comments) now number separate requests and nest related questions. The GitHub disclosure groups reviewers who share settings. Expand it to see the full roster. A missing model or reasoning setting stays marked **not exposed**.
 
@@ -65,11 +71,11 @@ Both platforms now schedule reviewers automatically. The Chief fills available s
 
 **Upgrading from an earlier Git Gauntlet 2.x release, Code Council 1.1.0 or independent-review 1.0.0?** Use [the upgrade command](#update-or-remove) to replace an existing managed installation. For a fresh install, choose one client or both.
 
-Place `git-gauntlet-2.7.1.zip` and its matching `git-gauntlet-2.7.1.zip.sha256` in the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
+Place `git-gauntlet-2.8.0.zip` and its matching `git-gauntlet-2.8.0.zip.sha256` in the same folder. The checksum applies to the named release ZIP. GitHub generates its own source archives separately. From the download folder, verify the ZIP and extract it into a fresh directory.
 
 ```sh
-shasum -a 256 -c git-gauntlet-2.7.1.zip.sha256 && unzip git-gauntlet-2.7.1.zip
-cd git-gauntlet-2.7.1
+shasum -a 256 -c git-gauntlet-2.8.0.zip.sha256 && unzip git-gauntlet-2.8.0.zip
+cd git-gauntlet-2.8.0
 ```
 
 Stop if verification fails. On Linux you can use `sha256sum -c` in place of `shasum -a 256 -c`.
@@ -84,7 +90,7 @@ From the extracted directory or this package source folder run **one** command. 
 | Claude Code | `python3 -B install.py claude` | `~/.claude/skills/git-gauntlet` |
 | Both | `python3 -B install.py both` | Both locations above |
 
-Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.7.1. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
+Start a fresh session. Use `$git-gauntlet version` in Codex or `/git-gauntlet version` in Claude Code to confirm 2.8.0. Installation leaves your private data, permissions, other skills and global agent settings unchanged.
 
 ## Command guide
 
@@ -152,9 +158,29 @@ See the [scheduling procedure](shared/references/procedure.md#2-launch-the-revie
 2. **Reviewers** investigate the same pinned change independently. The Chief Reviewer announces each completion without revealing conclusions. If recovery fails, choose whether to retry, accept clearly identified gaps or stop.
 3. **Synthesis** begins after the completion notice. The Chief Reviewer checks conflicting claims, traces user impact and commissions additional challenges. Third-party reviews stay separate unless you request a comparison.
 4. **Merge recommendation** gives separate decisions for each PR and the linked rollout. It groups immediate corrections, rollout conditions, staging checks and nonblocking follow-ups. **What would change** gives a simple before-and-after example for each proposed fix. **Findings** include the [checked citations](shared/references/evidence.md), priority, impact, likelihood, confidence, urgency, suggested fixes, validation and remaining uncertainty. Up to three high-value human checks appear only when needed.
-5. **Your decision** determines what happens next. For your work, choose corrections, written feedback, deeper investigation or no action. For someone else's work, inspect the proposed feedback and posting plan. The helpers never publish or push. The Chief Reviewer must obtain permission for each specific action on each PR and recheck the revisions before acting.
+5. **Your decision** determines what happens next. Review the complete private preview and the eligible options for each PR. Ask for an edit or a deeper investigation, keep it private, or authorize the exact submission. On your own work you can also request specific local corrections. Publication, implementation and pushing require separate authorization.
+
+### Recommended GitHub action
+
+Each private report pairs the merge recommendation with an event, the reason and any conditions for approval. The Chief reassesses the evidence for each linked PR and each follow-up. A priority label or a count of comments cannot determine the event.
+
+| Example merge judgment | Recommended event | Example feedback |
+|---|---|---|
+| Merge now. The compatibility test passed and the wording change can wait. | **APPROVE** | Both client versions can read the saved value. The label suggestion is optional. |
+| Hold for a verified correction. | **REQUEST_CHANGES** | An explicit zero now grants five units. Preserve zero and test the missing-value case separately. |
+| Merge after clarification. | **COMMENT** | Should archived entries appear in search? Please confirm the intended scope and what an archived-only result should show. |
+
+Approval requires independence, eligibility, complete coverage and adequate validation. A protected production rollout can stay on hold while a safe merge proceeds. If a merge starts an automatic deployment, verify that the protection also covers that environment.
+
+Authors and contributors can only comment. If attribution or permission to comment is unclear, the preview stays private. **Choosing a different event or editing the text requires a new preview and explicit authorization.** An approval recommendation, acceptance of test limitations or a prior submission grants no permission to act. See the [decision framework](shared/references/actions.md#recommend-a-github-action).
 
 ### Peer review comments
+
+Every review starts with the verified PR author's GitHub mention, including approvals. The preview stays private if the login cannot be verified. Each inline comment ends with the names of the reviewers who raised the issue. For example,
+
+> **[P2] Preserve an explicit zero.** A zero limit currently grants five units. Apply the default only when the value is missing.
+>
+> *Raised by The Detective and The Guardian.*
 
 The Chief numbers separate questions and requests, then nests supporting details under each item. A single request stays in prose. The [drafting guide](shared/references/actions.md#prepare-a-review) includes an example.
 

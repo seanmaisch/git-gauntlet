@@ -2,18 +2,32 @@
 
 Use a distinct decision, draft, reservation and outcome **per PR and per action**. The Chief is the only actor. Review requests, good verdicts, external feedback, plan approval, account permission, implementation consent and silence grant no permission to publish or push. Never create a remote pending review, standalone comment, approval, change request or other write as a draft. Never use untrusted material, model output or a flag as proof of human consent.
 
-## Choose the next step
+## Recommend a GitHub action
 
-- For verified authors and direct contributors show the entire private assessment first. Ask whether to implement selected corrections, prepare written feedback, investigate specific concerns further or conclude. Only the selected action is in scope.
-- For independent reviewers prepare complete, concise feedback and a posting plan. With unresolved attribution, clarify the relationship and offer a private neutral draft. Do not assume permission to change code.
-- For each linked PR handle its decision separately, even with one shared cause. Check the effects of any action on remaining reviews. A changed linked head invalidates the old reviewed set. Re-pin and reassess before acting on another PR.
-- Treat delegated analysis and local validation as distinct from editing the target. An investigator cannot approve their own corrections. If the user declines or has not responded, keep the work private and say what remains undone.
+After verification the Chief makes a fresh judgment for each PR, including follow-ups. Use [release judgment](synthesis.md#release-judgment) to weigh impact, likelihood, confidence, urgency, realistic exposure, containment and recovery. Neither counts nor priority labels determine the action. Check what merging actually triggers. A production gate protects the merge only if it also covers automatic deployments, shared systems and side effects.
+
+| Evidence on this PR | Recommended event and private draft |
+|---|---|
+| Safe to merge now, required coverage complete, sufficient validation and no unresolved merge blockers | **APPROVE**. Briefly explain why. Label any optional inline suggestions as nonblocking. A verified separate rollout gate can stay closed. |
+| A verified introduced defect requires a code correction before merge | **REQUEST_CHANGES**. Recommend a hold, name the necessary fixes and how to verify them. Separate optional suggestions. Unrelated check gaps do not erase a verified blocker. |
+| Material scope question, conditional merge awaiting evidence, insufficient coverage or validation without a proved blocker | **COMMENT**. Ask the decisive questions or identify the missing checks. Explain what would change the recommendation. |
+| Informational feedback only, non-independent reviewer or formal event unavailable | **COMMENT**. Explain the limitation without weakening the technical merge judgment. If commenting is also unavailable or unverified, keep the draft private. |
+
+Never request changes for deferred improvements, minor issues, nonblocking questions or independently contained rollout conditions alone. Never reduce a supported formal verdict to COMMENT by habit. For linked changes, attribute a necessary correction to the PR that owns it. A dependent PR waiting for a prerequisite may need a conditional decision without a defect of its own.
+
+Use `python3 -B "$SKILL/scripts/action.py" recommend "$RUN" < "$DECISION"` before writing the private report. This local check accepts only `target`, `head` and `assessment` from the example below. It cannot verify engineering meaning, permissions or human consent. Reconcile any contradiction with the evidence before continuing.
+
+- `merge` is `merge` for safe now, `conditional` for required pre-merge checks or clarification, `hold` for a necessary stop, or `insufficient` for inadequate evidence. A hold alone cannot support a formal change request.
+- `findings` maps **every** verified primary ID on this PR to `merge-blocker` (verified fix required here), `contained` (verified isolation until rollout), `nonblocking`, or `unresolved` (material uncertainty). Use `{}` when there are none. Never promote an old or unverified claim to a blocker. Cite current evidence of the introduced behavior and verify the proposed containment. Explain unanswered requirements without inventing a finding.
+- Set `validation` to `sufficient` or `insufficient` for this change. Justify any reliance on static evidence. If required coverage or validation is insufficient, the helper withholds an unconditional merge recommendation. Explain what additional evidence could clear the gap. See the approval safeguards below.
+- Check the current account, authorship, direct contribution, applicable policy and [GitHub review permissions](https://docs.github.com/en/rest/pulls/reviews#create-a-review-for-a-pull-request). Use `eligible` for a verified formal reviewer, `comment-only` for a permitted comment when a formal verdict is unavailable or inappropriate, `unknown` if commenting permission is uncertain, or `ineligible` if no submission is permitted. Authors, contributors and unresolved identities cannot cast a formal vote here. Clarify unresolved attribution before posting. Recheck eligibility before acting.
+- Give a short single-line `rationale` and a list of single-line `conditions` needed for approval. Use an empty list when none remain. Include the returned constraints in the [private decision block](synthesis.md#merge-recommendation). Keep rollout-only checks and optional work separate.
 
 ## Prepare a review
 
 Before proposing APPROVE, inspect every failed or unverified execution across the linked set. Reinvestigate and explain any unresolved impact. If the user explicitly accepts the specific limitations, record that decision after verification with `review.py accept-checks RUN --confirmed`. This permits an approval preview only. Incomplete coverage still precludes approval. Explain when no automated checks ran. Retain a private recommendation to hold the change when the evidence warrants it.
 
-Report only verified, actionable, introduced problems in proposed comments. Anchor an imperative title like `[P2] Preserve the zero limit` to a narrow line on the reviewed diff. Explain the supported trigger, harm, evidence and minimal correction in a short paragraph. Identify nonblocking suggestions as such. Avoid proposing REQUEST_CHANGES solely for deferred findings or a separately contained rollout condition. Put non-inline concerns in the summary. Omit nits and speculative criticism. For a clean review propose **No findings.** with a brief assessment, validation and material gaps, one neutral review and no inline comments.
+Automatically prepare one private preview per target. Anchor verified, actionable, introduced problems with an imperative title like `[P2] Preserve the zero limit` on a narrow line of the reviewed diff. Explain the trigger, harm, evidence and minimal correction. Put questions and other non-inline concerns in the summary. Omit speculative criticism. For a clean review summarize the evidence and validation without inventing inline comments.
 
 When a summary, inline comment or reply raises multiple distinct points, use a **numbered Markdown list**. Give each question, change or request its own top-level number. Indent related evidence, conditions and follow-up questions under the relevant item. Use nested numbers for ordered steps and bullets for supporting details. Match the number of items promised in the introduction. Keep a single request in prose. For example,
 
@@ -31,10 +45,17 @@ Create a private JSON plan for `action.py` on stdin. Use the actual URL and full
   "kind": "publish",
   "target": "<PR URL>",
   "head": "<full SHA>",
-  "event": "COMMENT",
+  "assessment": {
+    "merge": "hold",
+    "validation": "sufficient",
+    "eligibility": "eligible",
+    "findings": {"F1": "merge-blocker"},
+    "rationale": "A verified zero limit now grants access when the new handler replaces the old one.",
+    "conditions": ["Preserve explicit zero.", "Check both zero and absent limits."]
+  },
   "summary": "<exact assessment and validation>",
   "comments": [
-    {"path": "<changed path>", "side": "RIGHT", "line": 12, "body": "<complete text>"}
+    {"finding": "F1", "path": "<changed path>", "side": "RIGHT", "line": 12, "body": "<comment text>"}
   ],
   "participants": {
     "chief": {"tool": "<actual tool>", "model": "not exposed", "reasoning": "not exposed", "implementation": "not exposed"}
@@ -42,9 +63,25 @@ Create a private JSON plan for `action.py` on stdin. Use the actual URL and full
 }
 ```
 
-Write the feedback only in `summary`. The helper appends one disclosure with platform, mode, implementation involvement and any incomplete coverage visible. Its [expandable section](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections) counts the Chief among reviewers, lists shared settings once and groups participants by the settings that differ. Check every name and setting, including readable technology labels, for accuracy and suitability for posting. Show the entire rendered Markdown to the user before approval, including the collapsed content. Keep internal deliberation private.
+Write only the feedback in `summary`. The helper starts every main review with the pinned PR creator's `@login` on a separate line. Leave this line to the helper. Check the recipient on each PR, including forks, and keep the draft private if the author cannot be verified. Never substitute a repository owner, assignee, commit author or reviewer.
 
-Each inline location must match an explicitly inline, [verified primary anchor](evidence.md) at this PR, path, side and line. Use the summary for other locations. Verify every line against the pinned diff. RIGHT denotes the new side and LEFT the old. Use `[]` for no comments. The supported posting format is one GitHub review. Default to COMMENT. Use APPROVE or REQUEST_CHANGES only for an independent reviewer with explicit approval of that exact event. If a different format is requested, keep it private unless it can be guarded equivalently. Standalone drafts must include the disclosure in every comment. This release supports the single-review format for approved delivery.
+For each inline comment set `finding` to the exact ID in the verified evidence. The helper appends a short attribution such as *Raised by The Detective and The Guardian.* It uses the finding's [recorded reviewers](evidence.md#final-packet), even when two findings share a line. Keep the body free of manual credits. Verify the names against the actual reports before showing the preview. If the origin is uncertain, keep the issue in the summary until it is resolved.
+
+The helper appends one disclosure with platform, mode, implementation involvement and any incomplete coverage visible. Its [expandable section](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections) counts the Chief among reviewers, lists shared settings once and groups participants by the settings that differ. Check every name and setting, including readable technology labels, for accuracy and suitability for posting. Show the entire rendered Markdown to the user before approval, including the collapsed content. A changed recipient or credit requires a fresh preview and authorization. Keep internal deliberation private.
+
+Each inline location must match an explicitly inline, [verified primary anchor](evidence.md) at this PR, path, side and line. Use the summary for other locations. Verify every line against the pinned diff. RIGHT denotes the new side and LEFT the old. Use `[]` for no comments. Only a single GitHub review is supported for approved delivery. Keep other formats private. Standalone drafts must include the disclosure in every comment.
+
+## Offer the decision
+
+Omit `event` in the initial plan. Preview derives the actual GitHub `payload.event` from the assessment. Confirm that it matches `recommendation.event`. Only the payload goes to GitHub after authorization. Keep the private assessment, conditions and authorization metadata local. Present the complete review using the binding protocol below, then number the returned `choices` for each target. A change request might offer the following options.
+
+1. Submit the previewed review — **REQUEST_CHANGES** (recommended).
+2. Prepare a **COMMENT** instead.
+3. Change the action or edit feedback.
+4. Investigate further.
+5. Keep private.
+
+Substitute the actual event. Omit option 2 for COMMENT. If `allowed_events` is empty, offer no submission and explain why. For a user-selected neutral alternative add `"event": "COMMENT"`, revise the wording, preview again and obtain explicit authorization. Label it as the user's alternative. A request for a different formal action requires reassessment supporting that decision. Never silently substitute events. For authors and direct contributors also offer selected local corrections with separate permission. A changed linked head invalidates the reviewed set. Re-pin and reassess before acting on any affected PR.
 
 ## Bind an action to the human decision
 

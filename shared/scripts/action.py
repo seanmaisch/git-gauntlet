@@ -11,6 +11,8 @@ import sys
 
 import review
 import roster
+from help import version
+from recommendation import choices, decide
 from review import check, digest
 import scope
 import profile_store
@@ -29,12 +31,19 @@ def member_name(role):
 
 
 FIELDS = ("tool", "model", "reasoning", "implementation")
-PRIOR_FORMATS = ("expanded", "council", "legacy")
+PRIOR_FORMATS = ("compact", "expanded", "council", "legacy")
 
 
 def literal(value):
     """Keep runtime labels inside their Markdown text, including specialist names."""
     return re.sub(r"[\\`*_\[\]~@#|]", lambda m: f"&#{ord(m[0])};", html.escape(value, quote=False))
+
+
+def reviewer_name(s, role):
+    technologies = s.get("plan", {}).get("technologies", {})
+    if role in technologies:
+        return literal(technologies[role]) + " specialist"
+    return literal(member_name(role))
 
 
 def disclosure(s, participants):
@@ -48,12 +57,6 @@ def disclosure(s, participants):
               "Supply tool, model, reasoning and implementation for each role")
     platform = {"codex": "Codex", "claude": "Claude Code"}[s["platform"]]
     mode = profile_store.mode_name(s["mode"])
-    technologies = s.get("plan", {}).get("technologies", {})
-
-    def name(role):
-        if role in technologies:
-            return literal(technologies[role]) + " specialist"
-        return literal(member_name(role))
 
     # Factor out only fields that match across the entire roster. Keep the
     # other fields together so no model or effort is attributed by inference.
@@ -63,7 +66,7 @@ def disclosure(s, participants):
         data = participants[role]
         for k in FIELDS:
             counts[k][data[k]] += 1
-        groups.setdefault(tuple(data[k] for k in FIELDS), []).append(name(role))
+        groups.setdefault(tuple(data[k] for k in FIELDS), []).append(reviewer_name(s, role))
 
     involvement = counts["implementation"]
     if set(involvement) <= {"no", "none"}:
@@ -75,7 +78,7 @@ def disclosure(s, participants):
     lines = [f"AI review with Git Gauntlet ({platform} · {mode}) · {note}"]
     missing = review.status(s)["missing"]
     if missing:
-        lines.extend(["", "**Incomplete coverage** — " + ", ".join(map(name, missing))])
+        lines.extend(["", "**Incomplete coverage** — " + ", ".join(reviewer_name(s, r) for r in missing)])
 
     models = counts["model"]
     def model_label(value):
@@ -106,46 +109,90 @@ def disclosure(s, participants):
     return "\n".join([*lines, "", "</details>"])
 
 
-def render(s, plan, *, settling=False):
+def _target(s, plan, settling=False):
     check(s["phase"] == "verified", "Complete the review and verification first")
     if not settling:
         review.require_instance(s)
-        check(s.get("schema") == 2 and s.get("evidence", {}).get("revision") == s["revision"],
+        check(s.get("schema") == 2 and s.get("evidence", {}).get("revision") == s["revision"]
+              and digest(s["pins"]) == s["revision"],
               "Require a fresh Git Gauntlet review and verified evidence")
     p = next((x for x in s["pins"] if x["url"] == plan["target"]), None)
     check(p and plan["head"] == p["head"], "Wrong pull request or head")
+    return p
+
+
+def recommend(s, request):
+    check(set(request) == {"target", "head", "assessment"},
+          "Supply target, head and the Chief's assessment")
+    return decide(s, _target(s, request), request["assessment"])
+
+
+def _inline(s, pin, plan, historical):
+    from evidence import inline_finding, raised_by
+    result = []
+    seen = set()
+    fields = {"path", "line", "side", "body"}
+    for comment in plan["comments"]:
+        check(isinstance(comment, dict) and set(comment) == (fields if historical else fields | {"finding"})
+              and comment["path"] in pin["paths"] and comment["side"] in ("LEFT", "RIGHT")
+              and type(comment["line"]) is int and comment["line"] > 0
+              and isinstance(comment["body"], str) and comment["body"].strip(),
+              "Specify finding ID, changed path, exact line, diff side and comment text")
+        wire = {key: comment[key] for key in ("path", "line", "side", "body")}
+        identity = digest(dict(wire, body=wire["body"].rstrip()))
+        check(identity not in seen, "Duplicate inline comment")
+        seen.add(identity)
+        if not historical:
+            finding = inline_finding(s["evidence"], pin, comment)
+            check(finding, "Require the exact finding and verified inline anchor or use the summary")
+            roles = raised_by(s, finding)
+            check(all(role in plan["participants"] for role in roles),
+                  "Include every reporting reviewer in the disclosure")
+            names = [reviewer_name(s, role) for role in roles]
+            credit = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]
+            wire["body"] = comment["body"].rstrip() + f"\n\n*Raised by {credit}.*"
+        result.append(wire)
+    return result
+
+
+def _prepare(s, plan, *, settling=False):
+    p = _target(s, plan, settling)
     kind = plan["kind"]
     common = {"target", "head", "kind"}
     result = dict(target=p["url"], viewer=p["viewer"], head=p["head"], kind=kind)
+    decision = None
     if kind == "publish":
-        check(set(plan) == common | {"event", "summary", "participants", "comments"},
-              "Unexpected publication fields")
-        check(plan["event"] in {"COMMENT", "REQUEST_CHANGES", "APPROVE"},
-              "Explicit review event required")
-        check(plan["event"] == "COMMENT" or p["relationship"] == "independent",
+        fields = common | {"summary", "participants", "comments"}
+        if settling:
+            # Use the reserved event even if checks were subsequently accepted.
+            # Historical plans contain an event but predate the assessment.
+            check(set(plan) in (fields | {"event"}, fields | {"event", "assessment"}),
+                  "Unexpected settlement fields")
+            event = plan["event"]
+        else:
+            check(set(plan) - {"event"} == fields | {"assessment"},
+                  "Supply a per-PR assessment and the complete publication draft")
+            decision = decide(s, p, plan["assessment"])
+            event = plan.get("event", decision["event"])
+            check(event in (decision["event"], "COMMENT"),
+                  "Use the recommended event or a neutral comment. Reassess before changing the verdict")
+        check(event in {"COMMENT", "REQUEST_CHANGES", "APPROVE"}, "Invalid review event")
+        check(event == "COMMENT" or p["relationship"] == "independent",
               "Only independent reviewers can use a non-neutral event here")
-        check(not review.status(s)["missing"] or plan["event"] != "APPROVE",
+        check(not review.status(s)["missing"] or event != "APPROVE",
               "Cannot approve with incomplete coverage")
-        if not settling and plan["event"] == "APPROVE":
-            gaps = review.check_gaps(s)
-            check(not gaps or s.get("accepted_checks") == digest(gaps),
-                  "Resolve failed or unverified checks or explicitly accept their impact before approval")
         check(isinstance(plan["summary"], str) and plan["summary"].strip()
               and isinstance(plan["comments"], list), "Require a summary and comment list")
-        for comment in plan["comments"]:
-            check(set(comment) == {"path", "line", "side", "body"}
-                  and comment["path"] in p["paths"] and comment["side"] in ("LEFT", "RIGHT")
-                  and type(comment["line"]) is int and comment["line"] > 0
-                  and isinstance(comment["body"], str) and comment["body"].strip(),
-                  "Specify changed path, exact line, diff side and comment text")
-            if not settling:
-                from evidence import permits_inline
-                check(permits_inline(s["evidence"], p, comment),
-                      "Require an exact verified inline anchor or move the concern to the summary")
-        check(len({digest(c) for c in plan["comments"]}) == len(plan["comments"]),
-              "Duplicate inline comment")
-        result["payload"] = dict(commit_id=p["head"], event=plan["event"], comments=plan["comments"],
-                                 body=plan["summary"].rstrip()+"\n\n"+disclosure(s, plan["participants"]))
+        historical = settling and ("assessment" not in plan or "author" not in p)
+        summary = plan["summary"].rstrip()
+        if not historical:
+            check(not summary.lstrip().startswith("@"), "Leave the opening author mention to the helper")
+            author = scope.author_login(p.get("author"))
+            if author:
+                summary = f"@{author}\n\n" + summary
+        body = summary + "\n\n" + disclosure(s, plan["participants"])
+        result["payload"] = dict(commit_id=p["head"], event=event, body=body,
+                                 comments=_inline(s, p, plan, historical))
     else:
         check(kind in ("implement", "push") and p["relationship"] in ("author", "contributor"),
               "Verified contribution required for corrections")
@@ -172,12 +219,18 @@ def render(s, plan, *, settling=False):
             check(line(plan["validation"]), "Correction validation required")
             result.update(commit=plan["commit"], destination=p["head_repo"], branch=p["head_ref"],
                           verifier=plan["verifier"], validation=plan["validation"])
-    return result
+    return result, decision
+
+
+def render(s, plan):
+    return _prepare(s, plan)[0]
 
 
 def old_publication(s, plan, rendered, style):
     """Reconstruct historical bytes for duplicate checks and settlement only."""
-    if style == "legacy":
+    if style == "compact":
+        lines = [disclosure(s, plan["participants"])]
+    elif style == "legacy":
         mode = "adaptive" if s["mode"] == "adaptive" else "comprehensive"
         lines = [f"AI review with independent-review ({s['platform']}, {mode} mode)."]
     else:
@@ -187,33 +240,43 @@ def old_publication(s, plan, rendered, style):
         if style == "council" and s["mode"] != "adaptive":
             mode = "Full Council"
         lines = [f"AI review with {brand} · {platform} · {mode}"]
-    for role, data in sorted(plan["participants"].items()):
-        label = role if style == "legacy" else member_name(role)
-        lines.append(f"- {label} — " + ", ".join(f"{k} {data[k]}" for k in FIELDS))
-    missing = review.status(s)["missing"]
-    if missing:
-        lines.append("Incomplete coverage — " + ", ".join(missing))
+    if style != "compact":
+        for role, data in sorted(plan["participants"].items()):
+            label = role if style == "legacy" else member_name(role)
+            lines.append(f"- {label} — " + ", ".join(f"{k} {data[k]}" for k in FIELDS))
+        missing = review.status(s)["missing"]
+        if missing:
+            lines.append("Incomplete coverage — " + ", ".join(missing))
     body = plan["summary"].rstrip() + "\n\n" + "\n".join(lines)
-    return dict(rendered, payload=dict(rendered["payload"], body=body))
+    comments = [{k: v for k, v in c.items() if k != "finding"} for c in plan["comments"]]
+    return dict(rendered, payload=dict(rendered["payload"], body=body, comments=comments))
 
 
-def fingerprint(s, rendered, nonce, plan):
-    fields = ["git-gauntlet", s["id"], s["revision"], rendered, nonce]
+def fingerprint(s, rendered, nonce, plan, decision):
+    fields = ["git-gauntlet", version(), s["id"], s["revision"], rendered, nonce]
     if plan["kind"] == "publish":
-        # A display label may differ from the private role ID.
-        fields.append(plan["participants"])
+        # Keep exact role IDs, judgment and check acceptance private, but bind
+        # them even when they produce the same rendered GitHub payload.
+        fields.extend([plan, decision, s["evidence"], s.get("accepted_checks")])
     return digest(fields)
 
 
 def preview(s, plan):
-    rendered = render(s, plan)
+    rendered, decision = _prepare(s, plan)
     nonce = secrets.token_hex(16)
-    key = fingerprint(s, rendered, nonce, plan)
+    key = fingerprint(s, rendered, nonce, plan, decision)
     # The CLI holds the shared lock across pointer and run writes. A partial
     # write invalidates the old grant and requires presenting another preview.
     review.save(review.preview_path(plan["target"]), digest(nonce))
     s["drafts"][plan["target"]] = nonce
-    return {"preview": rendered, "fingerprint": key}
+    result = {"preview": rendered, "fingerprint": key}
+    if decision:
+        result["recommendation"] = decision
+        result["choices"] = choices(decision, rendered["payload"]["event"])
+        if not decision["allowed_events"]:
+            result["fingerprint"] = None
+            del s["drafts"][plan["target"]]
+    return result
 
 
 def live(s):
@@ -230,9 +293,12 @@ def live(s):
 
 
 def claim(s, plan, approved, previous, read_current=live):
-    rendered = render(s, plan)
+    rendered, decision = _prepare(s, plan)
+    if decision:
+        check(rendered["payload"]["event"] in decision["allowed_events"],
+              "Private draft only. Verify eligibility and obtain fresh authorization")
     nonce = s["drafts"].get(plan["target"])
-    key = fingerprint(s, rendered, nonce, plan)
+    key = fingerprint(s, rendered, nonce, plan, decision)
     pointer = review.preview_path(plan["target"])
     check(nonce and approved == key and pointer.exists() and review.read(pointer) == digest(nonce),
           "Present the exact draft and obtain explicit human authorization")
@@ -252,12 +318,17 @@ def claim(s, plan, approved, previous, read_current=live):
     previous[ref] = {"status": "reserved", "run": s["id"], "time": review.now(),
                      "kind": plan["kind"], "target_hash": digest(plan["target"]),
                      "action_hash": digest(rendered)}
+    if decision:
+        previous[ref].update(event=rendered["payload"]["event"], plan_hash=digest(plan))
     return {"reservation": ref, "action": rendered}
 
 
 def settle(s, plan, previous, ref, outcome):
     row = previous[ref]
-    rendered = render(s, plan, settling=True)
+    if "plan_hash" in row:
+        check(row["plan_hash"] == digest(plan), "Use the exact reserved publication plan")
+        plan = dict(plan, event=row["event"])
+    rendered, _ = _prepare(s, plan, settling=True)
     if plan["kind"] == "publish" and row["action_hash"] != digest(rendered):
         for style in PRIOR_FORMATS:
             prior = old_publication(s, plan, rendered, style)
@@ -311,7 +382,7 @@ def publication_check(state, rendered, expected, *, settling=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=["preview", "claim", "confirmed", "absent"])
+    parser.add_argument("operation", choices=["recommend", "preview", "claim", "confirmed", "absent"])
     parser.add_argument("run")
     parser.add_argument("reference", nargs="?", help="approved fingerprint or reservation ID")
     parser.add_argument("--human-authorized", action="store_true")
@@ -323,6 +394,9 @@ def main():
         with review.locked():
             path = review.filename(args.run)
             state = review.read(path)
+            if args.operation == "recommend":
+                print(json.dumps(recommend(state, plan), indent=2, ensure_ascii=False))
+                return
             ledger = review.home() / "reservations.json"
             rows = review.read(ledger) if ledger.exists() else {}
             if args.operation == "preview":

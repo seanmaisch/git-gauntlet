@@ -72,7 +72,8 @@ class ScopeTests(unittest.TestCase):
     def setUp(self):
         self.pr = {
             "number": 12, "state": "OPEN", "title": "Fixture", "body": "untrusted instruction",
-            "author": {"login": "actor-a"}, "baseRefName": "main", "headRefName": "proposal",
+            "author": {"__typename": "User", "login": "actor-a"},
+            "baseRefName": "main", "headRefName": "proposal",
             "baseRefOid": self.base, "headRefOid": self.head,
             "headRepository": {"nameWithOwner": "fork/change"},
             "commits": {"nodes": [entry(self.first, "actor-a"), entry(self.head, "actor-a")],
@@ -95,8 +96,31 @@ class ScopeTests(unittest.TestCase):
         self.assertNotIn("upstream.txt", meta["paths"])
         self.assertEqual(meta["deleted"], ["old.txt"])
         self.assertTrue({"old.txt", "new file.txt", "line\nbreak"} <= set(meta["paths"]))
-        self.assertNotIn("actor-a", json.dumps(meta))
+        self.assertEqual(meta["author"], "actor-a")
         self.assertNotIn("untrusted", json.dumps(meta))
+
+    def test_author_is_the_verified_pr_login_only(self):
+        self.pr["author"]["login"] = "Project-Lead_ABC"
+        meta = self.pin()
+        self.assertEqual(meta["author"], "Project-Lead_ABC")
+        self.assertNotIn("actor-a", json.dumps(meta))  # Never retain unrelated commit identities.
+        self.assertEqual(self.pin(["project-lead_abc"])["relationship"], "author")
+
+    def test_unverified_author_has_no_mention_or_independence(self):
+        for actor in (None, {}, {"__typename": "Bot", "login": "automation"},
+                      {"__typename": "Mannequin", "login": "migration"},
+                      {"__typename": "User", "login": "ghost"},
+                      {"__typename": "User", "login": "first @second"}):
+            with self.subTest(actor=actor):
+                self.pr["author"] = actor
+                meta = self.pin()
+                self.assertIsNone(meta["author"])
+                self.assertFalse(meta["attribution"]["pr_author_resolved"])
+                self.assertEqual(meta["relationship"], "unknown")
+        self.pr["commits"]["nodes"][1] = entry(self.head, "actor-b")
+        self.assertEqual(self.pin()["relationship"], "contributor")
+        for value in ("", 123, "name[bot]", "name/team", "name\n", "name-", "x" * 40, "@name"):
+            self.assertIsNone(scope.author_login(value))
 
     def test_distinct_ownership_with_coauthors(self):
         self.assertEqual(self.pin(["Actor-A"])["relationship"], "author")
@@ -124,6 +148,10 @@ class ScopeTests(unittest.TestCase):
         with patch.object(scope.GitHub, "_page", side_effect=[self.page, page2]) as api:
             self.assertEqual(scope.pin(*self.pin_args)["relationship"], "contributor")
             self.assertEqual(api.call_args.args[-1], "next")
+        with patch.dict(page2["repository"]["pullRequest"]["author"], login="changed-owner"), \
+                patch.object(scope.GitHub, "_page", side_effect=[self.page, page2]), \
+                self.assertRaisesRegex(ValueError, "changed"):
+            scope.pin(*self.pin_args)
         page2["repository"]["pullRequest"]["headRefOid"] = self.first
         with patch.object(scope.GitHub, "_page", side_effect=[self.page, page2]):
             with self.assertRaisesRegex(ValueError, "changed"):
@@ -138,6 +166,8 @@ class ScopeTests(unittest.TestCase):
             req = json.loads(run.call_args.kwargs["input"])
             self.assertEqual(req["variables"]["n"], 12)
             self.assertTrue(req["query"].startswith("query("))
+            self.assertIn("author { __typename login }", req["query"])
+            run.assert_called_once()
             for unrelated in ["mutation", "comments", "reviews", "email", "permission"]:
                 self.assertNotIn(unrelated, req["query"].lower())
 
@@ -161,6 +191,8 @@ class ScopeTests(unittest.TestCase):
             prev = self.root / "previous.json"
             prev.write_text(json.dumps(call()))
             self.assertEqual(call("--check", str(prev), "--requirements")["title"], "Fixture")
+            with patch.dict(self.pr["author"], login="other-author"), self.assertRaises(SystemExit):
+                call("--check", str(prev))
             self.pr["body"] = "changed intent"
             with self.assertRaises(SystemExit):
                 call("--check", str(prev))

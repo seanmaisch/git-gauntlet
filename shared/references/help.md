@@ -20,7 +20,9 @@ Adaptive is the initial default. It checks requirements, correctness and regress
 
 Both modes weigh impact, likelihood, confidence and urgency. The report distinguishes merge, staging and production decisions where relevant. It explains what must wait, what to test and what can follow later. Follow-ups keep unchanged nonblocking items brief.
 
-Drafts number distinct requests and nest supporting details. Expand the reviewer count in the GitHub disclosure to see names and settings. The approval preview includes the complete text. A change to the feedback or participants requires a new preview and authorization.
+For each PR the Chief pairs the merge decision with a recommended GitHub action, the reason and any approval conditions. Authors, direct contributors and other ineligible reviewers get `COMMENT` only. For eligible independent reviewers, a safe, adequately validated merge with complete coverage warrants `APPROVE`, even with optional feedback. A verified defect requiring a fix before merge warrants `REQUEST_CHANGES`. Use `COMMENT` for informational feedback or when material uncertainty, incomplete coverage or insufficient validation prevents approval without establishing a merge blocker. Follow-ups reassess each PR.
+
+The Chief automatically prepares a private preview with that event. The main review opens with the PR author's GitHub mention. Inline comments name the reviewers who raised each issue. Drafts number distinct requests and nest supporting details. Expand the reviewer count in the GitHub disclosure to see names and settings. The approval preview includes the complete text. Submission requires explicit authorization of that preview. Changing the event, feedback, attribution, participants, target or commit requires a new preview and authorization.
 
 A review reads approved repositories, can refresh verified facts and saves a private review record. It leaves the PR untouched. Concurrency is automatic unless capped. Try `git-gauntlet full <PR URL> use at most 3 concurrent reviewers` for one review.
 

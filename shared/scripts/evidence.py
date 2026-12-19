@@ -179,8 +179,20 @@ def _checks(run, claimed):
     return records
 
 
+def raised_by(run, item):
+    """Validate the Chief's attribution against this run, preserving the stated order."""
+    roles = item.get("raised_by")
+    require(isinstance(roles, list) and roles
+            and all(isinstance(role, str) and role and
+                    (role == "chief" or run["jobs"].get(role, {}).get("state") == "reported")
+                    for role in roles)
+            and len(set(roles)) == len(roles),
+            "Supply distinct raised_by role IDs from the reports or chief for a direct discovery")
+    return list(roles)
+
+
 def verify_evidence(run, packet):
-    """Return only verified coordinates, hashes, counts and status, never raw source or logs."""
+    """Retain verified coordinates, role IDs and check metadata, never raw source or logs."""
     try:
         require(set(packet) == {"revision", "findings", "checks"}
                 and packet["revision"] == run["revision"]
@@ -197,11 +209,14 @@ def verify_evidence(run, packet):
             require(re.fullmatch(r"F[1-9][0-9]{0,7}", key) and key not in seen,
                     "Use unique stable finding IDs F1, F2, ...")
             seen.add(key)
+            reporters = raised_by(run, row) if row["inline"] or "raised_by" in row else None
             item = anchor(row)
             require(type(row["inline"]) is bool and (not row["inline"] or item["inline_eligible"]),
                     "Inline citation needs a changed single line on the correct side")
             require(type(row.get("support", [])) is list, "Supply supporting citations as a list")
             item.update(id=key, inline=row["inline"], support=[anchor(x) for x in row.get("support", [])])
+            if reporters:
+                item["raised_by"] = reporters
             findings.append(item)
         return dict(revision=packet["revision"], findings=findings,
                     checks=_checks(run, packet["checks"]))
@@ -210,13 +225,23 @@ def verify_evidence(run, packet):
         raise ValueError("Malformed or unavailable evidence. Reinvestigate before verifying") from exc
 
 
+def inline_finding(summary, pin, comment):
+    """Two findings may share a coordinate. Resolve only the specified primary finding."""
+    if type(comment.get("line")) is not int:
+        return None
+    for item in summary["findings"]:
+        if (item["id"] == comment.get("finding")
+                and item["repo"] == pin["repo"] and item["number"] == pin["number"]
+                and item["inline"] and item["inline_eligible"] and item["path"] == comment["path"]
+                and item["start"] == item["end"] == comment["line"]
+                and comment["side"] == {"head": "RIGHT", "merge_base": "LEFT"}[item["tree"]]):
+            return item
+    return None
+
+
 def permits_inline(summary, pin, comment):
     """A verified primary coordinate is necessary, never sufficient, to publish."""
-    return any(item["repo"] == pin["repo"] and item["number"] == pin["number"]
-               and item["inline"] and item["inline_eligible"] and item["path"] == comment["path"]
-               and item["start"] == item["end"] == comment["line"]
-               and comment["side"] == {"head": "RIGHT", "merge_base": "LEFT"}[item["tree"]]
-               for item in summary["findings"])
+    return inline_finding(summary, pin, comment) is not None
 
 
 def main():

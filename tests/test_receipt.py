@@ -165,6 +165,18 @@ class PublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "summary"):
             self.check(True)
 
+    def test_tagging_author_cannot_duplicate_or_confirm_an_older_review(self):
+        body = "Exact summary\n\nAI review with Git Gauntlet (Codex · Adaptive)"
+        self.plan["payload"]["body"] = "@Writer\n\n" + body
+        for saved in (body, "@SomeoneElse\n\n" + body):
+            self.row["body"] = saved
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                self.check(False)
+            with self.assertRaisesRegex(ValueError, "summary"):
+                self.check(True)
+        self.row["body"] = self.plan["payload"]["body"]
+        self.assertEqual(self.check(True), self.row["url"])
+
     def test_legacy_brand_blocks_duplicate_but_cannot_confirm_changed_body(self):
         self.plan["payload"]["body"] += "\n\nAI review with Git Gauntlet (git-gauntlet) · Codex · Adaptive"
         self.row["body"] += "\n\nAI review with independent-review (codex, adaptive mode)."
